@@ -9,15 +9,18 @@ interface PresignedUpload {
   headers: Record<string, string>;
 }
 
+export function getUploadFileDetails(file: File) {
+  return {
+    fileName: file.name,
+    contentType: file.type || "application/octet-stream",
+    fileSize: file.size,
+  };
+}
+
 export async function uploadPrivateFile(file: File, folder: "kyc" | "firm" | "moulds" | "bookings") {
   const response = await apiClient.post<ApiResponse<{ upload: PresignedUpload }>>(
     "/uploads/presigned-url",
-    {
-      folder,
-      fileName: file.name,
-      contentType: file.type || "application/octet-stream",
-      fileSize: file.size,
-    }
+    { folder, ...getUploadFileDetails(file) }
   );
   const upload = response.data.data.upload;
 

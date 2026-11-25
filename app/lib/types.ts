@@ -49,6 +49,8 @@ export interface OwnerProfileVerification {
     name: string;
     email: string;
     address: string;
+    state?: string;
+    country?: "India";
     gstNumber: string;
     gstCertificate: MediaRef;
     msmeCertificate: MediaRef;

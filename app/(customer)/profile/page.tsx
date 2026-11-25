@@ -162,7 +162,7 @@ export default function ProfilePage() {
             ["Firm", firm?.name],
             ["GSTIN", firm?.gstNumber],
             ["Email", firm?.email],
-            ["Address", firm?.address],
+            ["Address", [firm?.address, firm?.state, firm?.country].filter(Boolean).join(", ")],
           ]}
           verifiedField={status === "approved" ? "GSTIN" : undefined}
         />

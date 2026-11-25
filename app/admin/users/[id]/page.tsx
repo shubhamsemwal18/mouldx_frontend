@@ -132,7 +132,7 @@ export default function UserDetailPage({ params }: { params: Promise<{ id: strin
               <h2 className={styles.cardTitle}>Firm &amp; Payout</h2>
               <Row label="Firm Name" value={kyc.firmDetails?.name || "—"} />
               <Row label="Firm Email" value={kyc.firmDetails?.email || "—"} />
-              <Row label="Address" value={kyc.firmDetails?.address || "—"} />
+              <Row label="Address" value={[kyc.firmDetails?.address, kyc.firmDetails?.state, kyc.firmDetails?.country].filter(Boolean).join(", ") || "—"} />
               <Row label="PAN" value={kyc.personalDetails?.panNumber || "—"} />
               <Row label="GST No." value={kyc.firmDetails?.gstNumber || "—"} />
               <Row label="Bank Name" value={kyc.payoutDetails?.bankName || "—"} />

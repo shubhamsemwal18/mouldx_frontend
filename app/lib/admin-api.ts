@@ -83,6 +83,13 @@ export interface AdminCategoryListResponse {
   stats: AdminCategoryStats;
 }
 
+export interface AdminCategoryTreeResponse {
+  groups: { _id: string; parent: Category | null; children: Category[] }[];
+  rootCategories: Pick<Category, "_id" | "title">[];
+  pagination: AdminKycPagination;
+  stats: AdminCategoryStats;
+}
+
 /* ---------------- Dashboard ---------------- */
 
 export type DashboardPeriod = "week" | "month" | "year";
@@ -302,6 +309,16 @@ export const adminApi = {
     return apiClient
       .get<ApiResponse<AdminCategoryListResponse>>("/admin/categories", { params })
       .then((response) => response.data.data);
+  },
+
+  listCategoryGroups(params: Omit<AdminCategoryListParams, "parentId">) {
+    return apiClient
+      .get<ApiResponse<AdminCategoryTreeResponse>>("/admin/categories/tree", { params })
+      .then((response) => response.data.data);
+  },
+
+  exportCategories() {
+    return downloadCsv("/admin/categories/export", {}, "mouldx-categories.csv");
   },
 
   createCategory(payload: AdminCategoryPayload) {

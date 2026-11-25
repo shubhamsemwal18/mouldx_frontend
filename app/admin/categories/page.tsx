@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { CornerDownRight, Edit3, FolderTree, Plus, Search, Trash2, X } from "lucide-react";
-import { adminApi, type AdminCategoryStats } from "@/app/lib/admin-api";
+import { useEffect, useState } from "react";
+import { CornerDownRight, Download, Edit3, FolderTree, Plus, Search, Trash2, X } from "lucide-react";
+import { adminApi, type AdminCategoryTreeResponse } from "@/app/lib/admin-api";
 import { getApiErrorMessage } from "@/app/lib/api";
 import type { Category } from "@/app/lib/types";
 import styles from "./Categories.module.css";
@@ -26,24 +26,12 @@ const EMPTY_FORM: CategoryFormState = {
   childCount: 0,
 };
 
-const DEFAULT_STATS: AdminCategoryStats = {
-  total: 0,
-  active: 0,
-  draft: 0,
-  root: 0,
-  subcategories: 0,
-};
-
 const SEARCH_DEBOUNCE_MS = 350;
+const GROUPS_PER_PAGE = 12;
 
 function getParentId(category: Category) {
   if (!category.parent) return "";
   return typeof category.parent === "string" ? category.parent : category.parent._id;
-}
-
-function getParentTitle(category: Category) {
-  if (!category.parent) return "Root category";
-  return typeof category.parent === "string" ? "Parent category" : category.parent.title;
 }
 
 function toFormState(category: Category): CategoryFormState {
@@ -58,81 +46,80 @@ function toFormState(category: Category): CategoryFormState {
 }
 
 export default function AdminCategoriesPage() {
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [rootCategories, setRootCategories] = useState<Category[]>([]);
-  const [stats, setStats] = useState<AdminCategoryStats>(DEFAULT_STATS);
+  const [result, setResult] = useState<AdminCategoryTreeResponse | null>(null);
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [page, setPage] = useState(1);
-  const [pages, setPages] = useState(1);
-  const [total, setTotal] = useState(0);
+  const [revision, setRevision] = useState(0);
   const [form, setForm] = useState<CategoryFormState>(EMPTY_FORM);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
   const isEditing = Boolean(form.id);
   const canSubmit = form.title.trim().length >= 2 && !saving;
-  const parentOptions = useMemo(
-    () => rootCategories.filter((category) => category._id !== form.id),
-    [form.id, rootCategories]
-  );
-
-  const loadCategories = async () => {
-    setLoading(true);
-    setError("");
-
-    try {
-      const [listData, rootsData] = await Promise.all([
-        adminApi.listCategories({
-          page,
-          limit: 12,
-          search: debouncedSearch || undefined,
-          status: statusFilter === "all" ? undefined : statusFilter,
-          parentId: "all",
-        }),
-        adminApi.listCategories({
-          page: 1,
-          limit: 100,
-          parentId: "root",
-        }),
-      ]);
-
-      setCategories(listData.categories);
-      setStats(listData.stats);
-      setPages(listData.pagination.pages);
-      setTotal(listData.pagination.total);
-      setRootCategories(rootsData.categories);
-    } catch (err) {
-      setError(getApiErrorMessage(err, "Could not load categories"));
-    } finally {
-      setLoading(false);
-    }
-  };
+  const groups = result?.groups ?? [];
+  const stats = result?.stats;
+  const pages = result?.pagination.pages ?? 1;
+  const total = result?.pagination.total ?? 0;
+  const parentOptions = result?.rootCategories.filter((category) => category._id !== form.id) ?? [];
+  const status = statusFilter === "all" ? undefined : statusFilter;
 
   useEffect(() => {
+    const nextSearch = search.trim();
+    if (nextSearch === debouncedSearch) return;
     const timer = window.setTimeout(() => {
-      const nextSearch = search.trim();
-      setDebouncedSearch((current) => {
-        if (current === nextSearch) return current;
-        setPage(1);
-        return nextSearch;
-      });
+      setDebouncedSearch(nextSearch);
+      setPage(1);
     }, SEARCH_DEBOUNCE_MS);
 
     return () => window.clearTimeout(timer);
-  }, [search]);
+  }, [debouncedSearch, search]);
 
   useEffect(() => {
-    const loadTimer = window.setTimeout(() => {
-      void loadCategories();
+    let cancelled = false;
+    const timer = window.setTimeout(async () => {
+      setLoading(true);
+      setError("");
+      try {
+        const data = await adminApi.listCategoryGroups({
+          page, limit: GROUPS_PER_PAGE, search: debouncedSearch || undefined, status,
+        });
+        if (cancelled) return;
+        setResult(data);
+        if (page > data.pagination.pages) setPage(data.pagination.pages);
+      } catch (err) {
+        if (!cancelled) setError(getApiErrorMessage(err, "Could not load categories"));
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
     }, 0);
 
-    return () => window.clearTimeout(loadTimer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [debouncedSearch, page, statusFilter]);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [debouncedSearch, page, revision, status]);
+
+  const selectStatus = (nextStatus: StatusFilter) => {
+    setStatusFilter(nextStatus);
+    setPage(1);
+  };
+
+  const handleExport = async () => {
+    setExporting(true);
+    setError("");
+    try {
+      await adminApi.exportCategories();
+    } catch (err) {
+      setError(getApiErrorMessage(err, "Could not download categories"));
+    } finally {
+      setExporting(false);
+    }
+  };
 
   const resetForm = () => {
     setForm(EMPTY_FORM);
@@ -164,7 +151,7 @@ export default function AdminCategoriesPage() {
       }
 
       setForm(EMPTY_FORM);
-      await loadCategories();
+      setRevision((current) => current + 1);
     } catch (err) {
       setError(getApiErrorMessage(err, "Could not save category"));
     } finally {
@@ -181,11 +168,8 @@ export default function AdminCategoriesPage() {
       setSuccess("");
       await adminApi.deleteCategory(category._id);
       setSuccess("Category deleted");
-      if (categories.length === 1 && page > 1) {
-        setPage((current) => current - 1);
-      } else {
-        await loadCategories();
-      }
+      if (form.id === category._id) setForm(EMPTY_FORM);
+      setRevision((current) => current + 1);
     } catch (err) {
       setError(getApiErrorMessage(err, "Could not delete category"));
     }
@@ -199,15 +183,23 @@ export default function AdminCategoriesPage() {
           <h1 className={styles.title}>Categories</h1>
         </div>
         <span className={styles.summaryPill}>
-          {stats.active} PUBLISHED / {stats.total} TOTAL
+          {stats?.active ?? 0} PUBLISHED / {stats?.total ?? 0} TOTAL
         </span>
       </div>
 
       <div className={styles.statsGrid}>
-        <StatCard label="Total" value={stats.total} active={statusFilter === "all"} onClick={() => setStatusFilter("all")} />
-        <StatCard label="Published" value={stats.active} active={statusFilter === "active"} onClick={() => setStatusFilter("active")} />
-        <StatCard label="Draft" value={stats.draft} active={statusFilter === "draft"} onClick={() => setStatusFilter("draft")} />
-        <StatCard label="Subcategories" value={stats.subcategories} />
+        <StatCard label="Total" value={stats?.total ?? 0} active={statusFilter === "all"} onClick={() => selectStatus("all")} />
+        <StatCard label="Published" value={stats?.active ?? 0} active={statusFilter === "active"} onClick={() => selectStatus("active")} />
+        <StatCard label="Draft" value={stats?.draft ?? 0} active={statusFilter === "draft"} onClick={() => selectStatus("draft")} />
+        <button
+          type="button"
+          className={`${styles.statCard} ${styles.downloadCard}`}
+          disabled={exporting}
+          onClick={handleExport}
+        >
+          <span className={styles.statLabel}>{exporting ? "Preparing…" : "Download CSV"}</span>
+          <Download size={19} aria-hidden="true" />
+        </button>
       </div>
 
       <div className={styles.contentGrid}>
@@ -262,6 +254,9 @@ export default function AdminCategoriesPage() {
             }
           >
             <option value="">Root category</option>
+            {form.parentId && !parentOptions.some((category) => category._id === form.parentId) && (
+              <option value={form.parentId} disabled>Missing parent</option>
+            )}
             {parentOptions.map((category) => (
               <option key={category._id} value={category._id}>
                 {category.title}
@@ -305,6 +300,7 @@ export default function AdminCategoriesPage() {
               <Search size={15} className={styles.searchIcon} />
               <input
                 type="text"
+                aria-label="Search categories"
                 placeholder="Search categories..."
                 className={styles.searchInput}
                 value={search}
@@ -330,75 +326,38 @@ export default function AdminCategoriesPage() {
 
             {loading ? (
               <p className={styles.emptyText}>Loading categories...</p>
-            ) : categories.length ? (
-              categories.map((category) => {
-                const isSub = Boolean(category.parent);
-                const childCount = category.childCount || 0;
-
+            ) : groups.length ? (
+              groups.map(({ _id, parent, children }) => {
+                const headingId = `category-group-${_id}`;
                 return (
-                  <article
-                    key={category._id}
-                    className={`${styles.row} ${form.id === category._id ? styles.rowEditing : ""}`}
-                  >
-                    <div className={styles.cellMain}>
-                      <div
-                        className={`${styles.categoryIcon} ${isSub ? styles.categoryIconSub : ""}`}
-                        aria-hidden
-                      >
-                        {isSub ? <CornerDownRight size={16} /> : <FolderTree size={16} />}
-                      </div>
-                      <div className={styles.categoryBody}>
-                        <h3 className={styles.categoryTitle}>{category.title}</h3>
-                        {category.description && (
-                          <p className={styles.description}>{category.description}</p>
-                        )}
-                      </div>
-                    </div>
-
-                    <div className={styles.cellMeta}>
-                      <span className={`${styles.typeBadge} ${isSub ? styles.typeSub : styles.typeRoot}`}>
-                        {isSub ? "Sub" : "Root"}
-                      </span>
-                      {isSub ? (
-                        <span className={styles.metaText} title={getParentTitle(category)}>
-                          in {getParentTitle(category)}
-                        </span>
-                      ) : (
-                        <span className={styles.metaText}>
-                          {childCount} {childCount === 1 ? "subcategory" : "subcategories"}
-                        </span>
-                      )}
-                    </div>
-
-                    <div className={styles.cellStatus}>
-                      <span className={`${styles.statusPill} ${category.isActive ? styles.published : styles.draft}`}>
-                        {category.isActive ? "Published" : "Draft"}
-                      </span>
-                    </div>
-
-                    <div className={styles.cellActions}>
-                      <button
-                        type="button"
-                        className={styles.iconAction}
-                        onClick={() => setForm(toFormState(category))}
-                        aria-label={`Edit ${category.title}`}
-                        title="Edit"
-                      >
-                        <Edit3 size={14} />
-                        <span className={styles.actionText}>Edit</span>
-                      </button>
-                      <button
-                        type="button"
-                        className={`${styles.iconAction} ${styles.iconActionDanger}`}
-                        onClick={() => handleDelete(category)}
-                        aria-label={`Delete ${category.title}`}
-                        title="Delete"
-                      >
-                        <Trash2 size={14} />
-                        <span className={styles.actionText}>Delete</span>
-                      </button>
-                    </div>
-                  </article>
+                  <section key={_id} className={styles.categoryGroup} aria-labelledby={headingId}>
+                    {parent ? (
+                      <CategoryRow
+                        category={parent}
+                        headingId={headingId}
+                        editing={form.id === parent._id}
+                        onEdit={(category) => setForm(toFormState(category))}
+                        onDelete={handleDelete}
+                      />
+                    ) : (
+                      <h3 id={headingId} className={styles.missingParent}>Missing parent</h3>
+                    )}
+                    {children.length > 0 && (
+                      <ul className={styles.childRows} aria-label="Subcategories">
+                        {children.map((child) => (
+                          <li key={child._id}>
+                            <CategoryRow
+                              category={child}
+                              isSub
+                              editing={form.id === child._id}
+                              onEdit={(category) => setForm(toFormState(category))}
+                              onDelete={handleDelete}
+                            />
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </section>
                 );
               })
             ) : (
@@ -408,13 +367,13 @@ export default function AdminCategoriesPage() {
 
           <div className={styles.pagination}>
             <span className={styles.paginationMeta}>
-              Page {page} of {pages} · {total} categories
+              Page {page} of {pages} · {total} {total === 1 ? "category group" : "category groups"}
             </span>
             <div className={styles.paginationActions}>
               <button
                 type="button"
                 className={styles.pageBtn}
-                disabled={page <= 1}
+                disabled={loading || page <= 1}
                 onClick={() => setPage((current) => Math.max(1, current - 1))}
               >
                 Previous
@@ -422,7 +381,7 @@ export default function AdminCategoriesPage() {
               <button
                 type="button"
                 className={styles.pageBtn}
-                disabled={page >= pages}
+                disabled={loading || page >= pages}
                 onClick={() => setPage((current) => Math.min(pages, current + 1))}
               >
                 Next
@@ -435,23 +394,95 @@ export default function AdminCategoriesPage() {
   );
 }
 
+function CategoryRow({
+  category,
+  headingId,
+  isSub = false,
+  editing,
+  onEdit,
+  onDelete,
+}: {
+  category: Category;
+  headingId?: string;
+  isSub?: boolean;
+  editing: boolean;
+  onEdit: (category: Category) => void;
+  onDelete: (category: Category) => void;
+}) {
+  const childCount = category.childCount ?? 0;
+  const Heading = isSub ? "h4" : "h3";
+  return (
+    <article className={`${styles.row} ${isSub ? styles.rowSub : ""} ${editing ? styles.rowEditing : ""}`}>
+      <div className={styles.cellMain}>
+        <div className={`${styles.categoryIcon} ${isSub ? styles.categoryIconSub : ""}`} aria-hidden="true">
+          {isSub ? <CornerDownRight size={16} /> : <FolderTree size={16} />}
+        </div>
+        <div className={styles.categoryBody}>
+          <Heading id={headingId} className={styles.categoryTitle}>{category.title}</Heading>
+          {category.description && <p className={styles.description}>{category.description}</p>}
+        </div>
+      </div>
+
+      <div className={styles.cellMeta}>
+        <span className={`${styles.typeBadge} ${isSub ? styles.typeSub : styles.typeRoot}`}>
+          {isSub ? "Sub" : "Root"}
+        </span>
+        {!isSub && (
+          <span className={styles.metaText}>
+            {childCount} {childCount === 1 ? "subcategory" : "subcategories"}
+          </span>
+        )}
+      </div>
+
+      <div className={styles.cellStatus}>
+        <span className={`${styles.statusPill} ${category.isActive ? styles.published : styles.draft}`}>
+          {category.isActive ? "Published" : "Draft"}
+        </span>
+      </div>
+
+      <div className={styles.cellActions}>
+        <button
+          type="button"
+          className={styles.iconAction}
+          onClick={() => onEdit(category)}
+          aria-label={`Edit ${category.title}`}
+          title="Edit"
+        >
+          <Edit3 size={14} />
+          <span className={styles.actionText}>Edit</span>
+        </button>
+        <button
+          type="button"
+          className={`${styles.iconAction} ${styles.iconActionDanger}`}
+          onClick={() => onDelete(category)}
+          aria-label={`Delete ${category.title}`}
+          title="Delete"
+        >
+          <Trash2 size={14} />
+          <span className={styles.actionText}>Delete</span>
+        </button>
+      </div>
+    </article>
+  );
+}
+
 function StatCard({
   label,
   value,
-  active = false,
+  active,
   onClick,
 }: {
   label: string;
   value: number;
-  active?: boolean;
-  onClick?: () => void;
+  active: boolean;
+  onClick: () => void;
 }) {
   return (
     <button
       type="button"
       className={`${styles.statCard} ${active ? styles.statCardActive : ""}`}
       onClick={onClick}
-      disabled={!onClick}
+      aria-pressed={active}
     >
       <span className={styles.statLabel}>{label}</span>
       <span className={styles.statValue}>{value}</span>

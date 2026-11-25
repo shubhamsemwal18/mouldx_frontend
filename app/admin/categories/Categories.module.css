@@ -113,7 +113,7 @@
 }
 
 .statCard:disabled {
-  cursor: default;
+  cursor: not-allowed;
 }
 
 .statCard:focus-visible {
@@ -141,6 +141,30 @@
 
 .statCardActive .statLabel {
   color: var(--c-primary);
+}
+
+.downloadCard {
+  border-color: var(--c-primary);
+  background: linear-gradient(135deg, var(--c-primary), var(--c-primary-dark));
+  color: #ffffff;
+}
+
+.downloadCard::before {
+  background: transparent;
+}
+
+.downloadCard .statLabel {
+  color: inherit;
+}
+
+.downloadCard svg {
+  flex-shrink: 0;
+}
+
+.downloadCard:disabled {
+  border-color: var(--c-border);
+  background: #f3f5f9;
+  color: var(--c-text-2);
 }
 
 .statValue {
@@ -519,8 +543,35 @@ select.input {
   transition: background 0.15s ease;
 }
 
-.tableHead + .row {
+.categoryGroup + .categoryGroup {
+  border-top: 1px solid var(--c-border);
+}
+
+.categoryGroup > .row {
   border-top: none;
+}
+
+.childRows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.missingParent {
+  margin: 0;
+  padding: 11px 16px;
+  background: #f8fafc;
+  color: var(--c-text-2);
+  font-size: 13.5px;
+  font-weight: 800;
+}
+
+.rowSub {
+  background: #f9fbff;
+}
+
+.rowSub .cellMain {
+  padding-inline-start: clamp(12px, 2vw, 24px);
 }
 
 .row:hover {
