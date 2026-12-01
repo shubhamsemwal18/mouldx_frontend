@@ -1,0 +1,466 @@
+/* Mobile first: a full-screen dark sheet; a centred dialog from 640px up. */
+
+.dialog {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  background: #000000;
+  color: #ffffff;
+  overscroll-behavior: contain;
+}
+
+.dialog::backdrop {
+  background: rgba(0, 0, 0, 0.75);
+}
+
+@media (min-width: 640px) {
+  .dialog {
+    width: min(480px, calc(100vw - 32px));
+    height: min(880px, calc(100dvh - 48px));
+    margin: auto;
+    border-radius: 20px;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5);
+  }
+}
+
+.shell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+/* ---- Header ---- */
+
+.header {
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+}
+
+.iconButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.iconButton:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.24);
+}
+
+.iconButton:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.iconSpacer {
+  width: 44px;
+}
+
+.counter {
+  margin: 0;
+  text-align: center;
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- Thumbnails ---- */
+
+.thumbs {
+  display: flex;
+  gap: 8px;
+  padding: 0 16px 12px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.thumbs::-webkit-scrollbar {
+  display: none;
+}
+
+.thumb {
+  flex: 0 0 auto;
+  width: 60px;
+  height: 60px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #1f1f1f;
+  cursor: pointer;
+  opacity: 0.7;
+  transition: opacity 0.15s ease, border-color 0.15s ease;
+}
+
+.thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.thumbActive {
+  border-color: #3b82f6;
+  opacity: 1;
+}
+
+.thumbPlaceholder {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(110deg, #1f1f1f 30%, #2c2c2c 50%, #1f1f1f 70%);
+  background-size: 200% 100%;
+  animation: shimmer 1.2s linear infinite;
+}
+
+/* ---- Carousel ---- */
+
+.stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  /* The square sizes itself from whichever side of this box is shorter. */
+  container-type: size;
+}
+
+.viewport {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.track {
+  display: flex;
+  height: 100%;
+  touch-action: pan-y pinch-zoom;
+}
+
+.slide {
+  flex: 0 0 100%;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 12px;
+}
+
+.square {
+  position: relative;
+  width: min(100cqw - 24px, 100cqh);
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 4px;
+  background: #141414;
+}
+
+.squareImage {
+  display: block;
+  width: 100%;
+  height: 100%;
+  /* Until the preview is rendered, cover matches the default centred crop. */
+  object-fit: cover;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.slideError {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 24px;
+  text-align: center;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #fca5a5;
+}
+
+.hint {
+  margin: 0;
+  padding: 12px 24px 0;
+  min-height: 2.6em;
+  text-align: center;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #a1a1aa;
+}
+
+/* ---- Footer ---- */
+
+.footer {
+  display: flex;
+  gap: 12px;
+  padding: 12px 16px 16px;
+}
+
+.editButton,
+.confirmButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 52px;
+  border: 0;
+  border-radius: 9999px;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: filter 0.15s ease, opacity 0.15s ease;
+}
+
+.editButton {
+  padding: 0 22px;
+  background: #262626;
+  color: #ffffff;
+}
+
+.confirmButton {
+  flex: 1;
+  padding: 0 20px;
+  background: #2563eb;
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.editButton:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+/* Site theme: primary blue, darker on hover. */
+.confirmButton:hover:not(:disabled) {
+  background: #1d4ed8;
+}
+
+.editButton:disabled,
+.confirmButton:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* ---- Editor ---- */
+
+.editor {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+  background: #000000;
+}
+
+.editorHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 8px;
+}
+
+.editorTitle {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.textButton {
+  min-width: 72px;
+  height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 9999px;
+  background: transparent;
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.textButtonPrimary {
+  color: #3b82f6;
+  font-weight: 600;
+}
+
+.editorBody {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.cropArea {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.blurStage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  outline: none;
+  /* Every gesture here belongs to the canvas (pan, pinch, drag boxes). */
+  touch-action: none;
+}
+
+.toolMessage {
+  margin: 0;
+  padding: 24px;
+  text-align: center;
+  font-size: 14px;
+  color: #fca5a5;
+}
+
+.toolBar {
+  padding: 12px 16px 4px;
+}
+
+.toolHint {
+  margin: 0 0 10px;
+  text-align: center;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #a1a1aa;
+}
+
+.toolRow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.toolButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 44px;
+  height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 9999px;
+  background: #262626;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.toolButtonPrimary {
+  background: #2563eb;
+  color: #ffffff;
+}
+
+.toolButtonPrimary:hover:not(:disabled) {
+  background: #1d4ed8;
+}
+
+.toolButton:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.slider {
+  flex: 1;
+  max-width: 260px;
+  accent-color: #3b82f6;
+}
+
+.sliderIcon {
+  flex: 0 0 auto;
+  color: #a1a1aa;
+}
+
+.tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 8px 16px 12px;
+}
+
+.tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 0;
+  border: 0;
+  background: transparent;
+  color: #a1a1aa;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tabActive {
+  color: #3b82f6;
+}
+
+/* ---- Loading ---- */
+
+.spinner {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 32px;
+  height: 32px;
+  margin: -16px 0 0 -16px;
+  border: 3px solid rgba(255, 255, 255, 0.25);
+  border-top-color: #ffffff;
+  border-radius: 9999px;
+  animation: spin 0.8s linear infinite;
+}
+
+.spin {
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner,
+  .spin,
+  .thumbPlaceholder {
+    animation-duration: 2.4s;
+  }
+}
