@@ -1,3 +1,5 @@
+import type { BrandLogoOption } from "@/app/lib/brand-logo";
+
 export type Category = "Injection" | "Blow" | "Die-Cast";
 export type Availability = "FREE" | "2 LEFT" | "BOOKED";
 export type RunnerType = "Hot Runner" | "Cold Runner";
@@ -29,14 +31,14 @@ export interface Dimensions {
 export interface MouldInfo {
   mouldNameOrId: string;
   mouldType: string;
-  yearOfManufacturing: string;
+  // yearOfManufacturing: string;
   dimensions: Dimensions;
   weight: string;
   cavities: string;
   expectedCycleTime: string;
   recommendedMachineTonnage: string;
   runnerType: RunnerType;
-  changeableBrandLogo: "Yes" | "No";
+  changeableBrandLogo: BrandLogoOption;
 }
 
 export interface ComponentDetail {
@@ -170,7 +172,7 @@ function buildMouldInfo(args: {
   return {
     mouldNameOrId: `${name} / ${code}`,
     mouldType: `${category} Mould`,
-    yearOfManufacturing: `${2015 + (salt % 9)}`,
+    // yearOfManufacturing: `${2015 + (salt % 9)}`,
     dimensions: {
       length: `${400 + salt * 3}`,
       breadth: `${320 + salt * 2}`,
@@ -181,7 +183,7 @@ function buildMouldInfo(args: {
     expectedCycleTime: `${cycle} sec (virgin material)`,
     recommendedMachineTonnage: `${tonnage}T`,
     runnerType: salt % 2 === 0 ? "Cold Runner" : "Hot Runner",
-    changeableBrandLogo: salt % 2 === 0 ? "Yes" : "No",
+    changeableBrandLogo: salt % 2 === 0 ? "Changeable" : "Non Changeable",
   };
 }
 

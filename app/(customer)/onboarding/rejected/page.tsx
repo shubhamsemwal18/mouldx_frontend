@@ -71,7 +71,7 @@ export default function ProfileRejectedPage() {
         <button type="button" onClick={handleResubmit} className={`${styles.resubmitBtn} btn-primary`}>
           Resubmit Profile
         </button>
-        <Link href="/inbox/admin-support" className={styles.supportBtn}>
+        <Link href="/inbox/new" className={styles.supportBtn}>
           Contact Support
         </Link>
       </div>

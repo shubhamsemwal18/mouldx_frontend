@@ -17,6 +17,7 @@ export const SORT_LABELS: { value: CatalogueSort; label: string }[] = [
 export interface CatalogueFilters {
   categorySlug: string;
   subCategorySlug: string;
+  states: string[];
   priceLabel: string;
   sort: CatalogueSort;
 }
@@ -24,6 +25,7 @@ export interface CatalogueFilters {
 export const DEFAULT_FILTERS: CatalogueFilters = {
   categorySlug: "",
   subCategorySlug: "",
+  states: [],
   priceLabel: PRICE_RANGES[0].label,
   sort: "recent",
 };
@@ -32,8 +34,8 @@ export const getPriceRange = (priceLabel: string) =>
   PRICE_RANGES.find((range) => range.label === priceLabel) ?? PRICE_RANGES[0];
 
 /** Sort is not counted: it orders results rather than narrowing them. */
-export const countActiveFilters = ({ categorySlug, subCategorySlug, priceLabel }: CatalogueFilters) =>
-  (categorySlug ? 1 : 0) + (subCategorySlug ? 1 : 0) + (priceLabel !== PRICE_RANGES[0].label ? 1 : 0);
+export const countActiveFilters = ({ categorySlug, subCategorySlug, states, priceLabel }: CatalogueFilters) =>
+  (categorySlug ? 1 : 0) + (subCategorySlug ? 1 : 0) + (states.length ? 1 : 0) + (priceLabel !== PRICE_RANGES[0].label ? 1 : 0);
 
 /** Clears the narrowing filters but keeps the chosen sort. */
 export const clearFilterValues = (filters: CatalogueFilters): CatalogueFilters => ({
@@ -44,6 +46,7 @@ export const clearFilterValues = (filters: CatalogueFilters): CatalogueFilters =
 export const filtersToParams = ({
   categorySlug,
   subCategorySlug,
+  states,
   priceLabel,
   sort,
 }: CatalogueFilters): CatalogueParams => {
@@ -51,6 +54,7 @@ export const filtersToParams = ({
   return {
     ...(categorySlug ? { categorySlug } : {}),
     ...(subCategorySlug ? { subCategorySlug } : {}),
+    ...(states.length ? { states: [...states].sort().join(",") } : {}),
     ...(range.min !== undefined ? { minPrice: range.min } : {}),
     ...(range.max !== undefined ? { maxPrice: range.max } : {}),
     sort,

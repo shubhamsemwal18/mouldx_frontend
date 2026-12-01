@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { MessageCircle, ShieldCheck } from "lucide-react";
+import { MessageCircle, Plus, ShieldCheck } from "lucide-react";
 import { useAuth } from "@/app/lib/auth-context";
 import { chatTimestamp } from "@/app/lib/chat-format";
 import { formatBookingDate } from "@/app/lib/booking-dates";
@@ -63,13 +63,19 @@ export default function ConversationInbox({
     <div className={`${styles.inbox} ${admin ? styles.adminInbox : ""}`}>
       <div className={styles.inboxHeading}>
         <h1>{admin ? "Support" : "Inbox"}</h1>
+        {!admin && (
+          <Link className={styles.ticketButton} href={`${base}/new`}>
+            <Plus size={16} aria-hidden="true" />
+            New support ticket
+          </Link>
+        )}
       </div>
       {admin ? (
         <SearchBar
           value={input}
           onChange={setInput}
           ariaLabel="Search conversations"
-          placeholder="Search name, product or booking"
+          placeholder="Search name, ticket or booking"
         >
           <select
             className={styles.filterSelect}
@@ -90,7 +96,7 @@ export default function ConversationInbox({
             value={input}
             onChange={setInput}
             ariaLabel="Search conversations"
-            placeholder="Search product or booking"
+            placeholder="Search ticket, product or booking"
           />
           <div
             className={styles.tabs}
@@ -143,18 +149,18 @@ export default function ConversationInbox({
                 <h2>{thread.title}</h2>
                 {admin && (
                   <span className={styles.roleTag}>
-                    {thread.party === "host" ? "Host" : "Customer"}
+                    {thread.party === "general" ? "Ticket" : thread.party === "host" ? "Host" : "Customer"}
                   </span>
                 )}
               </div>
               <p className={styles.threadMeta}>
-                {thread.booking.code}
-                {thread.booking.startDate
+                {thread.booking?.code ?? "Support ticket"}
+                {thread.booking?.startDate
                   ? ` · ${formatBookingDate(thread.booking.startDate)}`
                   : ""}
               </p>
               <p className={styles.threadProduct}>
-                {thread.booking.product.name}
+                {thread.booking?.product.name ?? thread.subject}
               </p>
               <p className={styles.preview}>
                 {thread.lastMessage

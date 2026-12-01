@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import styles from "./ListingReviewDetail.module.css";
 import { getApiErrorMessage } from "@/app/lib/api";
 import { adminApi } from "@/app/lib/admin-api";
+import { getBrandLogoOption } from "@/app/lib/brand-logo";
 import type { Media, Mould, Product, ProductDetail, ProductStatus, User } from "@/app/lib/types";
 
 const STATUS_LABEL: Record<ProductStatus, string> = {
@@ -673,7 +674,7 @@ export default function ListingReviewDetailPage({
                   <Row label="Runner Type" value={dash(mould.runnerType)} />
                   <Row
                     label="Changeable Logo"
-                    value={mould.changeableBrandLogo ? "Yes" : "No"}
+                    value={getBrandLogoOption(mould.changeableBrandLogo)}
                     isLast
                   />
                 </section>

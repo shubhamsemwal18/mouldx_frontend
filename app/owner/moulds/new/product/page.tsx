@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import styles from "./ProductDetails.module.css";
 import { getApiErrorMessage } from "@/app/lib/api";
 import { useAuth } from "@/app/lib/auth-context";
+import { BRAND_LOGO_OPTIONS, DEFAULT_BRAND_LOGO, getBrandLogoOption, type BrandLogoOption } from "@/app/lib/brand-logo";
 import { categoryApi, type PublishedCategory } from "@/app/lib/category-api";
 import {
   formatBytes,
@@ -25,7 +26,6 @@ const REGEX = {
 
 const MOULD_TYPES: MouldType[] = ["Injection", "Blow", "Die-Cast", "Compression"];
 const RUNNER_TYPES: RunnerType[] = ["Hot Runner", "Cold Runner"];
-const YES_NO = ["No", "Yes"];
 const MAX_COMPONENTS = 10;
 
 interface Option {
@@ -116,7 +116,7 @@ interface MouldState {
   cycleTime: string;
   tonnage: string;
   runnerType: string;
-  changeableLogo: string;
+  changeableLogo: BrandLogoOption;
 }
 
 const emptyProduct = (): ProductState => ({
@@ -159,7 +159,7 @@ const emptyMould = (): MouldState => ({
   cycleTime: "",
   tonnage: "",
   runnerType: RUNNER_TYPES[0],
-  changeableLogo: "No",
+  changeableLogo: DEFAULT_BRAND_LOGO,
 });
 
 const req = (v: string, re: RegExp, msg: string) =>
@@ -657,7 +657,12 @@ function MouldFields({
 
       <div className="mt-3 grid grid-cols-2 gap-3">
         <SelectField label="Hot/Cold Runner" value={m.runnerType} options={toOptions(RUNNER_TYPES)} onChange={(v) => set({ runnerType: v })} />
-        <SelectField label="Changeable Logo" value={m.changeableLogo} options={toOptions(YES_NO)} onChange={(v) => set({ changeableLogo: v })} />
+        <SelectField
+          label="Changeable Logo"
+          value={m.changeableLogo}
+          options={toOptions(BRAND_LOGO_OPTIONS)}
+          onChange={(value) => set({ changeableLogo: getBrandLogoOption(value) })}
+        />
       </div>
     </>
   );
@@ -852,7 +857,7 @@ export default function ProductDetailsPage() {
               cycleTime: str(stored.expectedCycleTime),
               tonnage: str(stored.recommendedMachineTonnage),
               runnerType: stored.runnerType || RUNNER_TYPES[0],
-              changeableLogo: stored.changeableBrandLogo ? "Yes" : "No",
+              changeableLogo: getBrandLogoOption(stored.changeableBrandLogo),
             };
           })
         );
@@ -1086,7 +1091,7 @@ export default function ProductDetailsPage() {
         expectedCycleTime: num(mould.cycleTime),
         recommendedMachineTonnage: num(mould.tonnage),
         runnerType: mould.runnerType as RunnerType,
-        changeableBrandLogo: mould.changeableLogo === "Yes",
+        changeableBrandLogo: mould.changeableLogo,
         imageIds,
         videoIds,
         ...(multiple

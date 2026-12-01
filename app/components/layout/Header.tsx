@@ -15,6 +15,7 @@ import {
   CircleCheck,
   Store,
   UserRound,
+  Inbox,
 } from "lucide-react";
 import { useAuth } from "@/app/lib/auth-context";
 import { useActiveRole, type ActiveRole } from "@/app/lib/active-role";
@@ -134,7 +135,10 @@ export default function Header() {
       return items;
     }
 
-    if (!canShowMode) return items;
+    if (!canShowMode) {
+      items.splice(1, 0, { key: "inbox", label: "Inbox", icon: Inbox, href: "/inbox" });
+      return items;
+    }
     const nextRole = isOwnerMode ? "customer" : "owner";
     if (!user?.approvedRoles?.includes(nextRole)) return items;
 

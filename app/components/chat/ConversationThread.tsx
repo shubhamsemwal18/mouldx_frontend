@@ -350,7 +350,8 @@ function ThreadContent({
       </div>
     );
   const { thread, messages } = data;
-  const bookingHref = `${admin ? "/admin/bookings" : thread.viewerRole === "host" ? "/owner/bookings" : "/bookings"}/${thread.booking._id}`;
+  const { booking } = thread;
+  const bookingBase = admin ? "/admin/bookings" : thread.viewerRole === "host" ? "/owner/bookings" : "/bookings";
   return (
     <section
       className={`${styles.chat} ${admin ? styles.adminChat : ""}`}
@@ -377,9 +378,9 @@ function ThreadContent({
         <div className={styles.chatIdentity}>
           <h1>{thread.title}</h1>
           <p>
-            {thread.booking.code}
+            {booking?.code ?? "Support ticket"}
             {thread.kind === "support"
-              ? ` · ${thread.status === "resolved" ? "Resolved" : "Support"}`
+              ? ` · ${thread.status === "resolved" ? "Resolved" : booking ? "Support" : "Open"}`
               : " · Booking chat"}
           </p>
         </div>
@@ -415,11 +416,11 @@ function ThreadContent({
           />
         </button>
       </header>
-      <Link className={styles.bookingContext} href={bookingHref}>
+      {booking ? <Link className={styles.bookingContext} href={`${bookingBase}/${booking._id}`}>
         <span className={styles.contextImage}>
-          {thread.booking.product.imageUrl ? (
+          {booking.product.imageUrl ? (
             <Image
-              src={thread.booking.product.imageUrl}
+              src={booking.product.imageUrl}
               alt=""
               fill
               sizes="46px"
@@ -430,20 +431,20 @@ function ThreadContent({
           )}
         </span>
         <div>
-          <strong>{thread.booking.product.name}</strong>
+          <strong>{booking.product.name}</strong>
           <p>
-            {thread.booking.product.code} · {thread.booking.code}
+            {booking.product.code} · {booking.code}
           </p>
         </div>
         <span
           className={styles.bookingStatus}
-          data-status={String(thread.booking.status).toLowerCase()}
+          data-status={String(booking.status).toLowerCase()}
         >
-          {thread.booking.status === "pending"
+          {booking.status === "pending"
             ? "Pending"
-            : thread.booking.status}
+            : booking.status}
         </span>
-      </Link>
+      </Link> : <p className={styles.ticketSubject}>{thread.subject}</p>}
       {readWarning && (
         <p className={styles.readWarning} role="status">
           {readWarning}
