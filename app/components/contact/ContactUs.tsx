@@ -154,11 +154,11 @@ export default function ContactUs() {
             </li>
           </ul>
 
-          <div className={styles.actions}>
+          {/* <div className={styles.actions}>
             <a href={MAP_LINK} target="_blank" rel="noopener noreferrer" className="btn-primary">
               Open in Google Maps <span aria-hidden>→</span>
             </a>
-          </div>
+          </div> */}
         </div>
 
         <div className={styles.mapBox}>

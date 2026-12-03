@@ -576,8 +576,8 @@ export default function ListingReviewDetailPage({
 
               <Row label="Category" value={dash(product.category?.title)} />
               <Row label="Sub Category" value={dash(product.subCategory?.title)} />
-              <Row label="Dimensions" value={formatDimensions(product.dimensions)} />
-              <Row label="Weight" value={dash(product.weight, " g")} />
+              <Row label="Dimensions (L * B * H)" value={formatDimensions(product.dimensions)} />
+              <Row label="Weight (GMS)" value={dash(product.weight, " g")} />
               <Row label="Material" value={dash(product.material)} />
               <Row label="Surface Finish" value={dash(product.surfaceFinish)} />
               <Row
