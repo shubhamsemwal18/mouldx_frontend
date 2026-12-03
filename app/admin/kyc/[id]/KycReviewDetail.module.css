@@ -51,6 +51,13 @@
   white-space: nowrap;
 }
 
+.headerPills {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
 /* ---------- Grid layout (mobile: single column stack) ---------- */
 .layout {
   margin-top: 16px;
@@ -114,12 +121,18 @@
   border-radius: 10px;
   padding: 6px;
   cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
   transition: background-color 0.15s ease, transform 0.15s ease;
 }
 
 .docThumb:hover {
   background: #eef0f5;
   transform: translateY(-1px);
+}
+
+.docThumb:active {
+  background: #e5e7eb;
 }
 
 .docIcon {
@@ -210,6 +223,11 @@
   background: #ffffff;
 }
 
+.textarea:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
 .approveBtn {
   width: 100%;
   margin-top: 14px;
@@ -220,7 +238,7 @@
   cursor: pointer;
 }
 
-/* Global .btn-primary (globals.css) ka background/hover color use hoga */
+/* Uses the background and hover color of the global .btn-primary (globals.css) */
 .approveBtn:global(.btn-primary) {
   width: 100%;
   margin-top: 14px;
@@ -260,7 +278,8 @@
   inset: 0;
   background: rgba(15, 23, 42, 0.6);
   backdrop-filter: blur(2px);
-  z-index: 100;
+  -webkit-backdrop-filter: blur(2px);
+  z-index: 1000;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -279,7 +298,8 @@
 
 .modalContent {
   width: 100%;
-  max-width: 1600px;
+  max-width: 1100px;
+  height: 90vh;
   max-height: 90vh;
   background: #ffffff;
   border-radius: 14px;
@@ -306,6 +326,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
   padding: 14px 18px;
   border-bottom: 1px solid #eef0f5;
 }
@@ -315,25 +336,33 @@
   font-weight: 800;
   color: #111827;
   margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .modalCloseBtn {
-  width: 30px;
-  height: 30px;
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
   border-radius: 8px;
   border: 1px solid #e5e7eb;
   background: #f9fafb;
   color: #111827;
-  font-size: 13px;
+  font-size: 14px;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
+  touch-action: manipulation;
 }
 
 .modalBody {
   flex: 1;
+  min-height: 0;
   overflow: auto;
+  -webkit-overflow-scrolling: touch;
   padding: 16px;
   background: #f6f7fb;
   display: flex;
@@ -342,24 +371,40 @@
 }
 
 .modalImage {
+  display: block;
   max-width: 100%;
   max-height: 100%;
   width: auto;
   height: auto;
+  object-fit: contain;
   border-radius: 8px;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+  background: #ffffff;
 }
 
-.headerPills {
+.modalFrame {
+  width: 100%;
+  height: 100%;
+  border: none;
+  border-radius: 8px;
+  background: #ffffff;
+}
+
+.modalFooter {
+  flex-shrink: 0;
   display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
+  justify-content: flex-end;
+  padding: 12px 18px;
+  border-top: 1px solid #eef0f5;
+  background: #ffffff;
 }
 
-.textarea:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
+.modalLink {
+  font-size: 13px;
+  font-weight: 700;
+  color: #2563eb;
+  text-decoration: none;
+  padding: 6px 4px;
 }
 
 /* ================= RESPONSIVE ================= */
@@ -388,7 +433,7 @@
   }
 }
 
-/* Tablets (640px–899px) */
+/* Tablets (640px+) */
 @media (min-width: 640px) {
   .title {
     font-size: 19px;
@@ -401,14 +446,14 @@
   }
 }
 
-/* Small laptops (900px–1023px) — details go 3-column here */
+/* Small laptops (900px+) — details go 3-column here */
 @media (min-width: 900px) {
   .detailsGrid {
     grid-template-columns: repeat(3, 1fr);
   }
 }
 
-/* Desktop (1024px+) — grid areas: docs+decision on top row, details spans full width below */
+/* Desktop (1024px+) — docs + decision on top row, details span full width below */
 @media (min-width: 1024px) {
   .title {
     font-size: 21px;
@@ -469,8 +514,15 @@
   }
   .modalContent {
     max-width: 100%;
-    max-height: 100vh;
-    border-radius: 0;
     height: 100vh;
+    height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0;
+  }
+  .modalBody {
+    padding: 10px;
+  }
+  .modalFooter {
+    padding-bottom: calc(12px + env(safe-area-inset-bottom));
   }
 }

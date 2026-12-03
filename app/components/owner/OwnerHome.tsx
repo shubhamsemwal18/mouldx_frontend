@@ -67,9 +67,9 @@ export default function OwnerHome() {
   return (
     <div className={styles.page}>
       <div className={styles.content}>
-        <div className={styles.sectionHeader}>
+        {/* <div className={styles.sectionHeader}>
           <p className={styles.subtitle}>Your MouldX business at a glance.</p>
-        </div>
+        </div> */}
         {query.loading && (
           <p className={styles.empty} role="status">
             Loading dashboard…

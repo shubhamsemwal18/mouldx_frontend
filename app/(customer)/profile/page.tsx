@@ -190,8 +190,8 @@ export default function ProfilePage() {
           aria-controls="profile-documents"
         >
           {documentsOpen
-            ? "Hide Verificy Documents"
-            : "View Verificy Documents"}
+            ? "Hide  Documents"
+            : "View  Documents"}
         </button>
         {documentsOpen && (
           <div id="profile-documents" className={styles.documents}>

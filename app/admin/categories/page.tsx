@@ -1,7 +1,17 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { CornerDownRight, Download, Edit3, FolderTree, Plus, Search, Trash2, X } from "lucide-react";
+import {
+  ChevronRight,
+  CornerDownRight,
+  Download,
+  Edit3,
+  FolderTree,
+  Plus,
+  Search,
+  Trash2,
+  X,
+} from "lucide-react";
 import { adminApi, type AdminCategoryTreeResponse } from "@/app/lib/admin-api";
 import { getApiErrorMessage } from "@/app/lib/api";
 import type { Category } from "@/app/lib/types";
@@ -53,6 +63,7 @@ export default function AdminCategoriesPage() {
   const [page, setPage] = useState(1);
   const [revision, setRevision] = useState(0);
   const [form, setForm] = useState<CategoryFormState>(EMPTY_FORM);
+  const [expandedGroups, setExpandedGroups] = useState<Set<string>>(() => new Set());
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [exporting, setExporting] = useState(false);
@@ -67,6 +78,12 @@ export default function AdminCategoriesPage() {
   const total = result?.pagination.total ?? 0;
   const parentOptions = result?.rootCategories.filter((category) => category._id !== form.id) ?? [];
   const status = statusFilter === "all" ? undefined : statusFilter;
+
+  const expandableGroupIds = groups
+    .filter((group) => group.children.length > 0)
+    .map((group) => group._id);
+  const allExpanded =
+    expandableGroupIds.length > 0 && expandableGroupIds.every((id) => expandedGroups.has(id));
 
   useEffect(() => {
     const nextSearch = search.trim();
@@ -86,10 +103,25 @@ export default function AdminCategoriesPage() {
       setError("");
       try {
         const data = await adminApi.listCategoryGroups({
-          page, limit: GROUPS_PER_PAGE, search: debouncedSearch || undefined, status,
+          page,
+          limit: GROUPS_PER_PAGE,
+          search: debouncedSearch || undefined,
+          status,
         });
         if (cancelled) return;
         setResult(data);
+
+        // While searching, open every group that has subcategories so matches are visible
+        if (debouncedSearch) {
+          setExpandedGroups((current) => {
+            const next = new Set(current);
+            data.groups.forEach((group) => {
+              if (group.children.length > 0) next.add(group._id);
+            });
+            return next;
+          });
+        }
+
         if (page > data.pagination.pages) setPage(data.pagination.pages);
       } catch (err) {
         if (!cancelled) setError(getApiErrorMessage(err, "Could not load categories"));
@@ -103,6 +135,30 @@ export default function AdminCategoriesPage() {
       window.clearTimeout(timer);
     };
   }, [debouncedSearch, page, revision, status]);
+
+  const toggleGroup = (groupId: string) => {
+    setExpandedGroups((current) => {
+      const next = new Set(current);
+      if (next.has(groupId)) {
+        next.delete(groupId);
+      } else {
+        next.add(groupId);
+      }
+      return next;
+    });
+  };
+
+  const toggleAllGroups = () => {
+    setExpandedGroups((current) => {
+      const next = new Set(current);
+      if (allExpanded) {
+        expandableGroupIds.forEach((id) => next.delete(id));
+      } else {
+        expandableGroupIds.forEach((id) => next.add(id));
+      }
+      return next;
+    });
+  };
 
   const selectStatus = (nextStatus: StatusFilter) => {
     setStatusFilter(nextStatus);
@@ -148,6 +204,12 @@ export default function AdminCategoriesPage() {
       } else {
         await adminApi.createCategory(payload);
         setSuccess(form.isActive ? "Category published" : "Category saved as draft");
+      }
+
+      // Keep the parent open so the saved subcategory stays visible
+      if (payload.parentId) {
+        const parentId = payload.parentId;
+        setExpandedGroups((current) => new Set(current).add(parentId));
       }
 
       setForm(EMPTY_FORM);
@@ -307,6 +369,11 @@ export default function AdminCategoriesPage() {
                 onChange={(event) => setSearch(event.target.value)}
               />
             </div>
+            {expandableGroupIds.length > 0 && (
+              <button type="button" className={styles.ghostBtn} onClick={toggleAllGroups}>
+                {allExpanded ? "Collapse all" : "Expand all"}
+              </button>
+            )}
             <button type="button" className={styles.newBtn} onClick={resetForm}>
               <Plus size={16} />
               New
@@ -329,6 +396,10 @@ export default function AdminCategoriesPage() {
             ) : groups.length ? (
               groups.map(({ _id, parent, children }) => {
                 const headingId = `category-group-${_id}`;
+                const childListId = `category-children-${_id}`;
+                const hasChildren = children.length > 0;
+                const isOpen = hasChildren && expandedGroups.has(_id);
+
                 return (
                   <section key={_id} className={styles.categoryGroup} aria-labelledby={headingId}>
                     {parent ? (
@@ -336,14 +407,33 @@ export default function AdminCategoriesPage() {
                         category={parent}
                         headingId={headingId}
                         editing={form.id === parent._id}
+                        expandable={hasChildren}
+                        expanded={isOpen}
+                        controlsId={childListId}
+                        visibleChildCount={children.length}
+                        onToggle={() => toggleGroup(_id)}
                         onEdit={(category) => setForm(toFormState(category))}
                         onDelete={handleDelete}
                       />
                     ) : (
-                      <h3 id={headingId} className={styles.missingParent}>Missing parent</h3>
+                      <div className={styles.missingParentRow}>
+                        {hasChildren && (
+                          <button
+                            type="button"
+                            className={`${styles.toggleBtn} ${isOpen ? styles.toggleBtnOpen : ""}`}
+                            onClick={() => toggleGroup(_id)}
+                            aria-expanded={isOpen}
+                            aria-controls={childListId}
+                            aria-label={isOpen ? "Hide subcategories" : "Show subcategories"}
+                          >
+                            <ChevronRight size={16} />
+                          </button>
+                        )}
+                        <h3 id={headingId} className={styles.missingParent}>Missing parent</h3>
+                      </div>
                     )}
-                    {children.length > 0 && (
-                      <ul className={styles.childRows} aria-label="Subcategories">
+                    {isOpen && (
+                      <ul id={childListId} className={styles.childRows} aria-label="Subcategories">
                         {children.map((child) => (
                           <li key={child._id}>
                             <CategoryRow
@@ -399,6 +489,11 @@ function CategoryRow({
   headingId,
   isSub = false,
   editing,
+  expandable = false,
+  expanded = false,
+  controlsId,
+  visibleChildCount,
+  onToggle,
   onEdit,
   onDelete,
 }: {
@@ -406,14 +501,36 @@ function CategoryRow({
   headingId?: string;
   isSub?: boolean;
   editing: boolean;
+  expandable?: boolean;
+  expanded?: boolean;
+  controlsId?: string;
+  visibleChildCount?: number;
+  onToggle?: () => void;
   onEdit: (category: Category) => void;
   onDelete: (category: Category) => void;
 }) {
-  const childCount = category.childCount ?? 0;
+  const childCount = category.childCount ?? visibleChildCount ?? 0;
   const Heading = isSub ? "h4" : "h3";
+  const subLabel = `${childCount} ${childCount === 1 ? "subcategory" : "subcategories"}`;
+
   return (
     <article className={`${styles.row} ${isSub ? styles.rowSub : ""} ${editing ? styles.rowEditing : ""}`}>
       <div className={styles.cellMain}>
+        {!isSub &&
+          (expandable ? (
+            <button
+              type="button"
+              className={`${styles.toggleBtn} ${expanded ? styles.toggleBtnOpen : ""}`}
+              onClick={onToggle}
+              aria-expanded={expanded}
+              aria-controls={controlsId}
+              aria-label={`${expanded ? "Hide" : "Show"} subcategories of ${category.title}`}
+            >
+              <ChevronRight size={16} />
+            </button>
+          ) : (
+            <span className={styles.toggleSpacer} aria-hidden="true" />
+          ))}
         <div className={`${styles.categoryIcon} ${isSub ? styles.categoryIconSub : ""}`} aria-hidden="true">
           {isSub ? <CornerDownRight size={16} /> : <FolderTree size={16} />}
         </div>
@@ -427,11 +544,20 @@ function CategoryRow({
         <span className={`${styles.typeBadge} ${isSub ? styles.typeSub : styles.typeRoot}`}>
           {isSub ? "Sub" : "Root"}
         </span>
-        {!isSub && (
-          <span className={styles.metaText}>
-            {childCount} {childCount === 1 ? "subcategory" : "subcategories"}
-          </span>
-        )}
+        {!isSub &&
+          (expandable ? (
+            <button
+              type="button"
+              className={styles.metaToggle}
+              onClick={onToggle}
+              aria-expanded={expanded}
+              aria-controls={controlsId}
+            >
+              {subLabel}
+            </button>
+          ) : (
+            <span className={styles.metaText}>{subLabel}</span>
+          ))}
       </div>
 
       <div className={styles.cellStatus}>
