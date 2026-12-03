@@ -737,7 +737,7 @@
   overflow: auto;
   padding: 20px;
   background: #f6f7fb;
-  display: flex;
+  /* display: flex; */
   align-items: center;
   justify-content: center;
 }

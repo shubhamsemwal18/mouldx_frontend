@@ -912,3 +912,161 @@ select.input {
     transform: none;
   }
 }
+
+
+
+/* Dropdown toggle on parent rows */
+.toggleBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--c-border);
+  border-radius: 8px;
+  background: #ffffff;
+  color: var(--c-text-2);
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.toggleBtn svg {
+  transition: transform 0.2s ease;
+}
+
+.toggleBtn:hover {
+  background: var(--c-primary-soft);
+  border-color: #c7d7fe;
+  color: var(--c-primary);
+}
+
+.toggleBtn:focus-visible,
+.metaToggle:focus-visible,
+.ghostBtn:focus-visible {
+  outline: 2px solid var(--c-primary);
+  outline-offset: 2px;
+}
+
+.toggleBtnOpen {
+  background: var(--c-primary-soft);
+  border-color: #c7d7fe;
+  color: var(--c-primary);
+}
+
+.toggleBtnOpen svg {
+  transform: rotate(90deg);
+}
+
+/* Keeps root rows without subcategories aligned with expandable ones */
+.toggleSpacer {
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+}
+
+/* Clickable "N subcategories" text */
+.metaToggle {
+  min-width: 0;
+  border: none;
+  background: transparent;
+  padding: 2px 0;
+  color: var(--c-primary);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 3px;
+  transition: text-decoration-color 0.15s ease;
+}
+
+.metaToggle:hover {
+  text-decoration-color: currentColor;
+}
+
+/* Subcategory list reveal */
+.childRows {
+  border-top: 1px dashed var(--c-border);
+  animation: childReveal 0.18s ease;
+}
+
+@keyframes childReveal {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Indent subcategories past the toggle column */
+.rowSub .cellMain {
+  padding-inline-start: 42px;
+}
+
+/* Missing parent header with toggle */
+.missingParentRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 16px;
+  background: #f8fafc;
+}
+
+.missingParentRow .missingParent {
+  padding-inline: 0;
+}
+
+/* Expand all / Collapse all */
+.ghostBtn {
+  flex-shrink: 0;
+  min-height: 44px;
+  border: 1px solid var(--c-border);
+  border-radius: 12px;
+  padding: 0 14px;
+  background: #ffffff;
+  color: var(--c-text-2);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.ghostBtn:hover {
+  background: #f6f8fc;
+  border-color: #cfd8ea;
+}
+
+@media (max-width: 759px) {
+  .rowSub .cellMain {
+    padding-inline-start: 20px;
+  }
+}
+
+@media (max-width: 480px) {
+  .ghostBtn,
+  .newBtn {
+    flex: 1;
+    width: auto;
+    justify-content: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toggleBtn svg,
+  .childRows {
+    transition: none;
+    animation: none;
+  }
+}

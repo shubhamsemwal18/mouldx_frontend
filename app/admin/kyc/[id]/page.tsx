@@ -1,6 +1,6 @@
 "use client";
 
-import { use, useEffect, useMemo, useState } from "react";
+import { use, useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { adminApi } from "@/app/lib/admin-api";
@@ -10,12 +10,22 @@ import { getPrivateFilePreviewUrl } from "@/app/lib/upload-api";
 import type { MediaRef, OwnerProfileVerification, User } from "@/app/lib/types";
 import styles from "./KycReviewDetail.module.css";
 
+type DocumentItem = { label: string; file?: MediaRef };
+
+type PreviewState = {
+  label: string;
+  url: string;
+  mimeType: string;
+  loading: boolean;
+  error: string;
+};
+
 function getUser(verification: OwnerProfileVerification) {
   return typeof verification.user === "string" ? null : verification.user;
 }
 
 function getDocuments(verification: OwnerProfileVerification) {
-  const documents: { label: string; file?: MediaRef }[] = [
+  const documents: DocumentItem[] = [
     { label: "PAN Card", file: verification.personalDetails?.panCard },
     { label: "GST Certificate", file: verification.firmDetails?.gstCertificate },
     { label: "MSME Certificate", file: verification.firmDetails?.msmeCertificate },
@@ -35,6 +45,19 @@ function formatDate(value?: string) {
   }).format(new Date(value));
 }
 
+function getFileKind(mimeType?: string, key?: string) {
+  const type = (mimeType || "").toLowerCase();
+  const name = (key || "").toLowerCase();
+
+  if (type.startsWith("image/") || /\.(png|jpe?g|webp|gif|bmp|svg)$/.test(name)) {
+    return "image";
+  }
+  if (type === "application/pdf" || name.endsWith(".pdf")) {
+    return "pdf";
+  }
+  return "other";
+}
+
 export default function KycReviewDetailPage({
   params,
 }: {
@@ -48,6 +71,7 @@ export default function KycReviewDetailPage({
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const [preview, setPreview] = useState<PreviewState | null>(null);
   const isAdmin = Boolean(authUser?.approvedRoles.includes("admin"));
 
   useEffect(() => {
@@ -80,17 +104,59 @@ export default function KycReviewDetailPage({
     };
   }, [authLoading, id, isAdmin]);
 
+  const closePreview = useCallback(() => setPreview(null), []);
+
+  // Close on Escape and lock background scroll while the preview is open
+  useEffect(() => {
+    if (!preview) return;
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") closePreview();
+    };
+    const previousOverflow = document.body.style.overflow;
+
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", onKeyDown);
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [preview, closePreview]);
+
   const documents = useMemo(() => (kyc ? getDocuments(kyc) : []), [kyc]);
   const ownerUser = kyc ? (getUser(kyc) as User | null) : null;
   const isFinal = kyc?.status === "approved" || kyc?.status === "rejected";
 
-  const openDocument = async (file?: MediaRef) => {
+  // Mobile browsers block window.open() when it runs after an await,
+  // so the document is shown in an in-page modal instead of a new tab.
+  const openDocument = async (doc: DocumentItem) => {
+    const file = doc.file;
     if (!file?.key) return;
+
+    setPreview({
+      label: doc.label,
+      url: "",
+      mimeType: file.mimeType || "",
+      loading: true,
+      error: "",
+    });
+
     try {
       const url = await getPrivateFilePreviewUrl(file.key);
-      window.open(url, "_blank", "noopener,noreferrer");
+      setPreview((prev) =>
+        prev && prev.label === doc.label ? { ...prev, url, loading: false } : prev
+      );
     } catch (err) {
-      setError(getApiErrorMessage(err, "Could not open document"));
+      setPreview((prev) =>
+        prev && prev.label === doc.label
+          ? {
+              ...prev,
+              loading: false,
+              error: getApiErrorMessage(err, "Could not open document"),
+            }
+          : prev
+      );
     }
   };
 
@@ -155,6 +221,10 @@ export default function KycReviewDetailPage({
     );
   }
 
+  const previewKind = preview
+    ? getFileKind(preview.mimeType, preview.url.split("?")[0])
+    : "other";
+
   return (
     <div className={styles.page}>
       <div className={styles.headerRow}>
@@ -164,7 +234,9 @@ export default function KycReviewDetailPage({
           </h1>
         </div>
         <div className={styles.headerPills}>
-          <span className={styles.statusPill}>{kyc.status === "in_review" ? "PENDING REVIEW" : kyc.status.toUpperCase()}</span>
+          <span className={styles.statusPill}>
+            {kyc.status === "in_review" ? "PENDING REVIEW" : kyc.status.toUpperCase()}
+          </span>
         </div>
       </div>
 
@@ -179,7 +251,7 @@ export default function KycReviewDetailPage({
                 key={doc.label}
                 type="button"
                 className={styles.docThumb}
-                onClick={() => openDocument(doc.file)}
+                onClick={() => openDocument(doc)}
               >
                 <span className={styles.docIcon} aria-hidden>
                   📄
@@ -229,16 +301,22 @@ export default function KycReviewDetailPage({
               <h2 className={styles.cardTitle}>Personal Details</h2>
               <Row label="Name" value={ownerUser?.fullName || "-"} />
               <Row label="Phone No." value={ownerUser?.phone || "-"} />
-              <Row label="Email ID – POC" value={ownerUser?.email || "-"} />
-              
+              <Row label="Email ID – POC" value={ownerUser?.email || "-"} isLast />
             </div>
 
             <div className={styles.card}>
               <h2 className={styles.cardTitle}>Firm Details</h2>
               <Row label="Email ID" value={kyc.firmDetails?.email || "-"} />
-              <Row label="PAN" value={kyc.personalDetails?.panNumber || "-"} isLast />
+              <Row label="PAN" value={kyc.personalDetails?.panNumber || "-"} />
               <Row label="Firm Name" value={kyc.firmDetails?.name || "-"} />
-              <Row label="Address" value={[kyc.firmDetails?.address, kyc.firmDetails?.state, kyc.firmDetails?.country].filter(Boolean).join(", ") || "-"} />
+              <Row
+                label="Address"
+                value={
+                  [kyc.firmDetails?.address, kyc.firmDetails?.state, kyc.firmDetails?.country]
+                    .filter(Boolean)
+                    .join(", ") || "-"
+                }
+              />
               <Row label="GST No." value={kyc.firmDetails?.gstNumber || "-"} isLast />
             </div>
 
@@ -260,6 +338,66 @@ export default function KycReviewDetailPage({
           </div>
         </div>
       </div>
+
+      {preview && (
+        <div
+          className={styles.modalOverlay}
+          onClick={closePreview}
+          role="dialog"
+          aria-modal="true"
+          aria-label={preview.label}
+        >
+          <div className={styles.modalContent} onClick={(e) => e.stopPropagation()}>
+            <div className={styles.modalHeader}>
+              <h3 className={styles.modalTitle}>{preview.label}</h3>
+              <button
+                type="button"
+                className={styles.modalCloseBtn}
+                onClick={closePreview}
+                aria-label="Close preview"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className={styles.modalBody}>
+              {preview.loading && <p className={styles.notFoundText}>Loading document...</p>}
+
+              {!preview.loading && preview.error && (
+                <p className={styles.notFoundText}>{preview.error}</p>
+              )}
+
+              {!preview.loading && !preview.error && preview.url && previewKind === "image" && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={preview.url} alt={preview.label} className={styles.modalImage} />
+              )}
+
+              {!preview.loading && !preview.error && preview.url && previewKind === "pdf" && (
+                <iframe src={preview.url} title={preview.label} className={styles.modalFrame} />
+              )}
+
+              {!preview.loading && !preview.error && preview.url && previewKind === "other" && (
+                <p className={styles.notFoundText}>
+                  Preview is not available for this file type.
+                </p>
+              )}
+            </div>
+
+            {!preview.loading && !preview.error && preview.url && (
+              <div className={styles.modalFooter}>
+                <a
+                  href={preview.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={styles.modalLink}
+                >
+                  Open in new tab ↗
+                </a>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
