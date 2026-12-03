@@ -168,16 +168,17 @@
   grid-template-columns: repeat(5, minmax(0, 1fr));
 }
 
+/* Compact tab: [icon] [number] on the first row, label on the second row */
 .statFilter {
   position: relative;
   display: grid;
-  grid-template-columns: 44px minmax(0, 1fr);
-  column-gap: 14px;
-  row-gap: 2px;
+  grid-template-columns: 40px minmax(0, 1fr);
+  column-gap: 12px;
+  row-gap: 8px;
   align-items: center;
   min-width: 0;
-  padding: 16px;
-  min-height: 92px;
+  padding: 12px 14px;
+  min-height: 0;
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: #fff;
@@ -190,7 +191,10 @@
 }
 
 .statFilter>strong {
-  font-size: 26px;
+  grid-column: 2;
+  grid-row: 1;
+  min-width: 0;
+  font-size: 24px;
   line-height: 1.15;
   font-weight: 800;
   color: var(--text);
@@ -199,7 +203,8 @@
 }
 
 .statFilter>span:last-child {
-  grid-column: 2;
+  grid-column: 1 / -1;
+  grid-row: 2;
   font-size: 13px;
   line-height: 1.25;
   font-weight: 600;
@@ -210,12 +215,13 @@
 }
 
 .statIcon {
-  grid-row: 1 / 3;
+  grid-column: 1;
+  grid-row: 1;
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 44px;
-  height: 44px;
+  width: 40px;
+  height: 40px;
   border-radius: 12px;
   background: var(--primary-soft);
   color: var(--primary);
@@ -1401,7 +1407,7 @@
   margin-top: 12px;
 }
 
-/* Tablet: filter tabs stack icon, number and label so all of them still fit in one row */
+/* Tablet: same compact layout (icon + number, label below), slightly smaller */
 @media (max-width: 1023px) {
   .bookingGrid {
     grid-template-columns: minmax(0, 1fr);
@@ -1416,13 +1422,10 @@
   }
 
   .statFilter {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    justify-content: flex-start;
-    gap: 6px;
-    padding: 14px 12px;
-    min-height: 0;
+    grid-template-columns: 36px minmax(0, 1fr);
+    column-gap: 10px;
+    row-gap: 6px;
+    padding: 12px;
   }
 
   .statIcon {
@@ -1431,7 +1434,7 @@
   }
 
   .statFilter>strong {
-    font-size: 24px;
+    font-size: 22px;
   }
 
   .statFilter>span:last-child {
@@ -1482,12 +1485,14 @@
   }
 
   .statFilter {
-    padding: 12px 8px;
-    gap: 6px;
+    grid-template-columns: 30px minmax(0, 1fr);
+    column-gap: 8px;
+    row-gap: 6px;
+    padding: 10px 8px;
   }
 
   .statFilter>strong {
-    font-size: 22px;
+    font-size: 20px;
   }
 
   .statFilter>span:last-child {
@@ -1621,36 +1626,42 @@
   }
 }
 
-/* Phones: five tabs still fit in one row (centered, compact) */
+/* Phones: five tabs still fit in one row. Icon + number centered on top, label below */
 @media (max-width: 479px) {
   .statFilters {
     gap: 6px;
   }
 
   .statFilter {
+    grid-template-columns: auto auto;
+    justify-content: center;
+    justify-items: center;
     align-items: center;
     text-align: center;
-    padding: 10px 2px;
-    gap: 5px;
+    column-gap: 5px;
+    row-gap: 5px;
+    padding: 8px 2px;
     border-radius: 12px;
   }
 
   .statIcon {
-    width: 26px;
-    height: 26px;
+    width: 24px;
+    height: 24px;
     border-radius: 8px;
   }
 
   .statIcon svg {
-    width: 14px;
-    height: 14px;
+    width: 13px;
+    height: 13px;
   }
 
   .statFilter>strong {
-    font-size: 18px;
+    grid-column: 2;
+    font-size: 17px;
   }
 
   .statFilter>span:last-child {
+    grid-column: 1 / -1;
     font-size: 10px;
     line-height: 1.2;
     font-weight: 650;
@@ -1689,6 +1700,22 @@
 
   .statFilter {
     padding-inline: 1px;
+    column-gap: 4px;
+  }
+
+  .statIcon {
+    width: 22px;
+    height: 22px;
+    border-radius: 7px;
+  }
+
+  .statIcon svg {
+    width: 12px;
+    height: 12px;
+  }
+
+  .statFilter>strong {
+    font-size: 16px;
   }
 
   .statFilter>span:last-child {
