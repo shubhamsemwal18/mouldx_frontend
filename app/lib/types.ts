@@ -1,3 +1,5 @@
+import type { BrandLogoOption } from "@/app/lib/brand-logo";
+
 export type UserRole = "customer" | "owner" | "admin";
 export type ProfileVerificationStatus = "pending" | "in_review" | "approved" | "rejected";
 
@@ -49,6 +51,8 @@ export interface OwnerProfileVerification {
     name: string;
     email: string;
     address: string;
+    state?: string;
+    country?: "India";
     gstNumber: string;
     gstCertificate: MediaRef;
     msmeCertificate: MediaRef;
@@ -149,7 +153,7 @@ export interface Mould {
   position: number;
   mouldNameOrId?: string;
   mouldType?: MouldType;
-  yearOfManufacturing?: number;
+  // yearOfManufacturing?: number;
   dimensions?: Partial<Dimensions>;
   weight?: number;
   cavities?: number;
@@ -157,7 +161,7 @@ export interface Mould {
   expectedCycleTime?: number;
   recommendedMachineTonnage?: number;
   runnerType?: RunnerType;
-  changeableBrandLogo?: boolean;
+  changeableBrandLogo?: BrandLogoOption;
   images?: Media[];
   videos?: Media[];
   component?: MouldComponent;

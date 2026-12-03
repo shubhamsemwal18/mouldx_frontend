@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import styles from "./OwnerMouldDetail.module.css";
 import { getApiErrorMessage } from "@/app/lib/api";
+import { getBrandLogoOption } from "@/app/lib/brand-logo";
 import { productApi } from "@/app/lib/product-api";
 import type { Dimensions, LatLng, Media, Mould, ProductDetail } from "@/app/lib/types";
 import {
@@ -577,7 +578,7 @@ function MouldRows({ mould }: { mould: Mould }) {
       <Row label="Hot/Cold Runner" value={dash(mould.runnerType)} />
       <Row
         label="Changeable Logo"
-        value={mould.changeableBrandLogo ? "Yes" : "No"}
+        value={getBrandLogoOption(mould.changeableBrandLogo)}
       />
       <Row
         label="Media"

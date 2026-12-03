@@ -19,6 +19,8 @@ export interface CatalogueParams {
   search?: string;
   categorySlug?: string;
   subCategorySlug?: string;
+  /** Comma-separated state and union territory names. */
+  states?: string;
   mouldType?: MouldType;
   minPrice?: number;
   maxPrice?: number;
@@ -26,6 +28,8 @@ export interface CatalogueParams {
   page?: number;
   limit?: number;
 }
+
+let stateOptionsRequest: { promise: Promise<string[]>; expiresAt: number } | undefined;
 
 export interface CatalogueResponse {
   products: PublicProductCard[];
@@ -77,6 +81,18 @@ export const publicApi = {
       page += 1;
     }
     return categories;
+  },
+
+  listAvailableStates() {
+    if (stateOptionsRequest && stateOptionsRequest.expiresAt > Date.now()) return stateOptionsRequest.promise;
+    const promise = apiClient
+      .get<ApiResponse<{ states: string[] }>>("/products/states", { skipAuthRefresh: true })
+      .then(({ data }) => data.data.states);
+    stateOptionsRequest = { promise, expiresAt: Date.now() + 60_000 };
+    void promise.catch(() => {
+      if (stateOptionsRequest?.promise === promise) stateOptionsRequest = undefined;
+    });
+    return promise;
   },
 
   recordVisit(slug: string, visitId: string) {

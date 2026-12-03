@@ -1,14 +1,17 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import styles from "./FilterPanel.module.css";
 import {
   DEFAULT_FILTERS,
   PRICE_RANGES,
   SORT_LABELS,
   clearFilterValues,
+  countActiveFilters,
   type CatalogueFilters,
 } from "@/app/lib/catalogue-filters";
 import { useCatalogueCategories } from "@/app/lib/use-catalogue-categories";
+import { publicApi } from "@/app/lib/public-api";
 
 interface FilterPanelProps {
   value: CatalogueFilters;
@@ -32,17 +35,27 @@ export default function FilterPanel({
   onClearAll,
   extraActive = false,
 }: FilterPanelProps) {
-  const { categorySlug, subCategorySlug, priceLabel, sort } = value;
+  const { categorySlug, subCategorySlug, states, priceLabel, sort } = value;
   const roots = useCatalogueCategories(showAll);
   const children = useCatalogueCategories(showAll, categorySlug, Boolean(categorySlug));
+  const [availableStates, setAvailableStates] = useState<string[] | null>(null);
+  const [statesError, setStatesError] = useState(false);
+  const [statesAttempt, setStatesAttempt] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    publicApi.listAvailableStates().then((options) => {
+      if (active) setAvailableStates(options);
+    }).catch(() => {
+      if (active) setStatesError(true);
+    });
+    return () => { active = false; };
+  }, [statesAttempt]);
+
   const set = (patch: Partial<CatalogueFilters>) => onChange({ ...value, ...patch });
   const chipClass = (active: boolean) => `${styles.chip} ${active ? styles.chipActive : ""}`;
 
-  // Compare with the defaults directly, so price/sort changes always count.
-  const differsFromDefault = (Object.keys(DEFAULT_FILTERS) as (keyof CatalogueFilters)[]).some(
-    (key) => value[key] !== DEFAULT_FILTERS[key]
-  );
-  const hasChanges = differsFromDefault || extraActive;
+  const hasChanges = countActiveFilters(value) > 0 || sort !== DEFAULT_FILTERS.sort || extraActive;
 
   const handleClear = () => {
     if (onClearAll) onClearAll();
@@ -124,6 +137,42 @@ export default function FilterPanel({
           )}
           {!children.loading && !children.error && children.categories.length === 0 && (
             <p className={styles.optionStatus}>No subcategories available.</p>
+          )}
+        </div>
+      )}
+
+      {(availableStates === null || availableStates.length > 0 || states.length > 0) && (
+        <div className={styles.filterGroup} role="group" aria-label="State">
+          <p className={styles.filterLabel}>State</p>
+          {(Boolean(availableStates?.length) || states.length > 0) && (
+            <div className={styles.chipsRow}>
+              <button type="button" onClick={() => set({ states: [] })}
+                className={chipClass(states.length === 0)} aria-pressed={states.length === 0}>
+                Any state
+              </button>
+              {availableStates?.map((state) => {
+                const selected = states.includes(state);
+                return (
+                  <button
+                    key={state}
+                    type="button"
+                    className={chipClass(selected)}
+                    aria-pressed={selected}
+                    onClick={() => set({ states: selected ? states.filter((value) => value !== state) : [...states, state] })}
+                  >
+                    {state}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+          {statesError ? (
+            <button type="button" className={styles.clearFilters} onClick={() => {
+              setStatesError(false);
+              setStatesAttempt((attempt) => attempt + 1);
+            }}>Retry loading states</button>
+          ) : availableStates === null && (
+            <p className={styles.optionStatus} role="status">Loading states...</p>
           )}
         </div>
       )}

@@ -6,6 +6,10 @@ export const chatApi = {
   start(bookingId: string, kind: ChatKind, party?: ChatParty, admin = false) {
     return apiClient.post<ApiResponse<{ conversation: Conversation }>>(path(admin), { bookingId, kind, ...(party && { party }) }).then(({ data }) => data.data.conversation);
   },
+  createTicket(text: string, clientMessageId: string, signal?: AbortSignal) {
+    return apiClient.post<ApiResponse<{ conversation: Conversation }>>("/chats/tickets", { text, clientMessageId }, { signal })
+      .then(({ data }) => data.data.conversation);
+  },
   list(filters: ConversationFilters, cursor?: string | null, admin = false, signal?: AbortSignal) {
     return apiClient.get<ApiResponse<ConversationList>>(path(admin), { params: { ...filters, cursor: cursor || undefined, limit: 20 }, signal }).then(({ data }) => data.data);
   },

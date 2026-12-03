@@ -27,6 +27,7 @@ export function isAdminUser(user: User | null | undefined) {
 }
 
 const within = (path: string, root: string) => path === root || path.startsWith(`${root}/`);
+export const isParticipantInboxPath = (path: string) => within(path, "/inbox");
 
 /** Public catalogue/detail pages remain accessible; participation is role-specific. */
 export function isUserWorkflowPath(path: string) {
@@ -35,9 +36,10 @@ export function isUserWorkflowPath(path: string) {
 
 export function getAuthenticatedEntryPath(user: User, next?: string | null) {
   const landing = getUserLandingPath(user);
-  if (landing !== "/" || !next) return landing;
+  if (!next) return landing;
   const path = next.split(/[?#]/)[0];
   if (!path.startsWith("/") || path.startsWith("//") || /[\\\u0000-\u001f]/.test(next)) return landing;
+  if (landing !== "/" && (isAdminUser(user) || !isParticipantInboxPath(path))) return landing;
   if (["/login", "/signup", "/verify-otp", "/admin"].some((root) => within(path, root))) return landing;
   if (within(path, "/owner") && !user.approvedRoles.includes("owner")) return landing;
   return next;

@@ -654,10 +654,11 @@
 
 .galleryRemove {
   position: absolute;
-  top: 4px;
-  right: 4px;
-  width: 20px;
-  height: 20px;
+  top: 3px;
+  right: 3px;
+  z-index: 1;
+  width: 18px;
+  height: 18px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -673,8 +674,9 @@
 .galleryCover {
   position: absolute;
   left: 4px;
-  bottom: 4px;
-  padding: 2px 6px;
+  top: 4px;
+  padding: 3px 6px;
+  line-height: 1.2;
   border-radius: 6px;
   background: rgba(37, 99, 235, 0.9);
   color: #ffffff;
@@ -731,14 +733,16 @@
   position: absolute;
   left: 4px;
   top: 4px;
-  padding: 3px 7px;
+  /* Stays clear of the remove button; wraps to two lines on narrow tiles. */
+  max-width: calc(100% - 27px);
+  text-align: left;
+  padding: 3px 4px;
   border: none;
   border-radius: 6px;
   background: rgba(17, 24, 39, 0.75);
   color: #ffffff;
-  font-size: 9px;
+  font-size: 8px;
   font-weight: 700;
-  letter-spacing: 0.03em;
   line-height: 1.2;
   cursor: pointer;
   transition: background-color 0.15s ease;
@@ -751,4 +755,39 @@
 .requiredMark {
   color: #ef4444;
   font-weight: 800;
+}
+.galleryEdit {
+  position: absolute;
+  left: 50%;
+  bottom: 4px;
+  transform: translateX(-50%);
+  padding: 3px 10px;
+  border: none;
+  border-radius: 6px;
+  background: rgba(17, 24, 39, 0.75);
+  color: #ffffff;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.galleryEdit:hover {
+  background: rgba(37, 99, 235, 0.95);
+}
+
+/* Shown while the photo composer's code downloads. */
+.composerLoading {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.85);
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 600;
 }

@@ -10,6 +10,7 @@ import { getApiErrorMessage } from "@/app/lib/api";
 import { publicApi } from "@/app/lib/public-api";
 import { useAuth } from "@/app/lib/auth-context";
 import { isAdminUser } from "@/app/lib/auth-routing";
+import { getBrandLogoOption } from "@/app/lib/brand-logo";
 import type { Dimensions, Media, Mould, PublicProductDetail } from "@/app/lib/types";
 
 const formatDimensions = (d?: Partial<Dimensions>) =>
@@ -460,7 +461,7 @@ function MouldRows({ mould }: { mould: Mould }) {
       <Row label="Hot/Cold Runner" value={dash(mould.runnerType)} />
       <Row
         label="Changeable Logo"
-        value={mould.changeableBrandLogo ? "Yes" : "No"}
+        value={getBrandLogoOption(mould.changeableBrandLogo)}
         isLast
       />
     </>

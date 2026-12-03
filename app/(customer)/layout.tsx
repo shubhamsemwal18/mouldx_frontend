@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/app/lib/auth-context";
-import { getUserLandingPath } from "@/app/lib/auth-routing";
+import { getUserLandingPath, isAdminUser, isParticipantInboxPath } from "@/app/lib/auth-routing";
 
 export default function CustomerLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
@@ -11,6 +11,7 @@ export default function CustomerLayout({ children }: { children: React.ReactNode
   const { user, loading } = useAuth();
   const isPassthroughRoute =
     pathname === "/onboarding" || pathname.startsWith("/onboarding/");
+  const landingPath = user && (isParticipantInboxPath(pathname) && !isAdminUser(user) ? "/" : getUserLandingPath(user));
 
   useEffect(() => {
     if (isPassthroughRoute || loading) return;
@@ -20,13 +21,12 @@ export default function CustomerLayout({ children }: { children: React.ReactNode
       return;
     }
 
-    const landingPath = getUserLandingPath(user);
-    if (landingPath !== "/") {
+    if (landingPath && landingPath !== "/") {
       router.replace(landingPath);
     }
-  }, [isPassthroughRoute, loading, pathname, router, user]);
+  }, [isPassthroughRoute, landingPath, loading, pathname, router, user]);
 
-  if (!isPassthroughRoute && (loading || !user || getUserLandingPath(user) !== "/")) {
+  if (!isPassthroughRoute && (loading || !user || landingPath !== "/")) {
     return null;
   }
 

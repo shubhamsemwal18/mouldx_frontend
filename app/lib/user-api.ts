@@ -1,4 +1,5 @@
 import { apiClient, type ApiResponse } from "@/app/lib/api";
+import type { getUploadFileDetails } from "@/app/lib/upload-api";
 import type {
   MediaRef,
   OwnerProfileVerification,
@@ -6,7 +7,7 @@ import type {
   User,
 } from "@/app/lib/types";
 
-export interface UserProfileVerificationPayload {
+export interface UserProfileVerificationPayload<Document = MediaRef> {
   userDetails: {
     fullName: string;
     email?: string;
@@ -19,10 +20,12 @@ export interface UserProfileVerificationPayload {
     name: string;
     email: string;
     address: string;
+    state: string;
+    country: "India";
     gstNumber: string;
-    gstCertificate: MediaRef;
-    msmeCertificate: MediaRef;
-    electricityBill: MediaRef;
+    gstCertificate: Document;
+    msmeCertificate: Document;
+    electricityBill: Document;
   };
   payoutDetails: {
     bankAccountNumber: string;
@@ -34,6 +37,12 @@ export interface UserProfileVerificationPayload {
 }
 
 export const userApi = {
+  async validateProfileVerification(
+    payload: UserProfileVerificationPayload<MediaRef | ReturnType<typeof getUploadFileDetails>>
+  ) {
+    await apiClient.post("/user/profile-verification/validate", payload);
+  },
+
   submitProfileVerification(payload: UserProfileVerificationPayload) {
     return apiClient
       .post<

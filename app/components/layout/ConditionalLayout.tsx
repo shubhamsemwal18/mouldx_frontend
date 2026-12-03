@@ -63,6 +63,14 @@ export default function ConditionalLayout({
   if (isAdminRoute) {
     return <>{children}</>;
   }
+  if (pathname === "/verify-email") {
+    return (
+      <>
+        <Header />
+        <main className="grid flex-1">{children}</main>
+      </>
+    );
+  }
   if (/^\/(?:owner\/)?inbox\/[^/]+$/.test(pathname)) {
     return <SplashLoader><main>{children}</main></SplashLoader>;
   }

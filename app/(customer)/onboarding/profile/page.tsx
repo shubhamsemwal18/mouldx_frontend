@@ -1,11 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { isAxiosError } from "axios";
+import Select from "react-select";
 import styles from "./ProfileCreation.module.css";
 import { useAuth } from "@/app/lib/auth-context";
-import { getApiErrorMessage } from "@/app/lib/api";
-import { uploadPrivateFile } from "@/app/lib/upload-api";
+import { getApiErrorMessage, type ApiResponse } from "@/app/lib/api";
+import { INDIA_STATES } from "@/app/lib/india-states";
+import { getUploadFileDetails, uploadPrivateFile } from "@/app/lib/upload-api";
 import { userApi } from "@/app/lib/user-api";
 import type { MediaRef } from "@/app/lib/types";
 
@@ -28,6 +31,7 @@ interface FormState {
   firmEmail: string;
   firmName: string;
   address: string;
+  state: string;
   gstNo: string;
   gstCertificate: File | null;
   msmeCertificate: File | null;
@@ -42,6 +46,30 @@ interface FormState {
 type DocumentKey = "gstCertificate" | "msmeCertificate" | "electricityBill";
 
 type ExistingDocuments = Partial<Record<DocumentKey, MediaRef>>;
+type FieldErrors = Partial<Record<keyof FormState, string>>;
+
+const formFieldsByApiPath = new Map<string, keyof FormState>([
+  ["userDetails.fullName", "name"],
+  ["userDetails.email", "emailPoc"],
+  ["personalDetails.panNumber", "pan"],
+  ["firmDetails.name", "firmName"],
+  ["firmDetails.email", "firmEmail"],
+  ["firmDetails.address", "address"],
+  ["firmDetails.state", "state"],
+  ["firmDetails.gstNumber", "gstNo"],
+  ["firmDetails.gstCertificate", "gstCertificate"],
+  ["firmDetails.msmeCertificate", "msmeCertificate"],
+  ["firmDetails.electricityBill", "electricityBill"],
+  ["payoutDetails.bankAccountNumber", "bankAccount"],
+  ["payoutDetails.ifscCode", "ifsc"],
+  ["payoutDetails.accountHolderName", "accountHolder"],
+  ["payoutDetails.bankName", "bankName"],
+  ["payoutDetails.upiId", "upiId"],
+]);
+const stateOptions = INDIA_STATES.map((state) => ({ label: state, value: state }));
+
+const describeDocument = (document: File | MediaRef) =>
+  document instanceof File ? getUploadFileDetails(document) : document;
 
 const INITIAL_STATE: FormState = {
   name: "",
@@ -51,6 +79,7 @@ const INITIAL_STATE: FormState = {
   firmEmail: "",
   firmName: "",
   address: "",
+  state: "",
   gstNo: "",
   gstCertificate: null,
   msmeCertificate: null,
@@ -61,20 +90,6 @@ const INITIAL_STATE: FormState = {
   bankName: "",
   upiId: "",
 };
-
-// Which text fields are required — used both for validation and the "*" marker
-const REQUIRED_FIELDS: (keyof FormState)[] = [
-  "name",
-  "pan",
-  "firmEmail",
-  "firmName",
-  "address",
-  "gstNo",
-  "bankAccount",
-  "ifsc",
-  "accountHolder",
-  "bankName",
-];
 
 export default function ProfileCreationPage() {
   const router = useRouter();
@@ -88,9 +103,12 @@ export default function ProfileCreationPage() {
   const [form, setForm] = useState<FormState>(INITIAL_STATE);
   const [existingDocuments, setExistingDocuments] = useState<ExistingDocuments>({});
   const [touched, setTouched] = useState<Record<string, boolean>>({});
-  const [submitting, setSubmitting] = useState(false);
+  const [submissionStage, setSubmissionStage] = useState<"validating" | "submitting" | null>(null);
   const [serverError, setServerError] = useState("");
+  const [serverFieldErrors, setServerFieldErrors] = useState<FieldErrors>({});
   const prefilledVerificationId = useRef<string | null>(null);
+  const uploadedDocuments = useRef(new WeakMap<File, MediaRef>());
+  const stateId = useId();
 
   const effectiveName = form.name || user?.fullName || "";
   const effectivePhone = user?.phone || form.phone;
@@ -132,6 +150,7 @@ export default function ProfileCreationPage() {
       firmEmail: firm?.email || "",
       firmName: firm?.name || "",
       address: firm?.address || "",
+      state: firm?.state || "",
       gstNo: firm?.gstNumber || "",
       gstCertificate: null,
       msmeCertificate: null,
@@ -152,12 +171,19 @@ export default function ProfileCreationPage() {
 
   const update = <K extends keyof FormState>(key: K, value: FormState[K]) => {
     setForm((prev) => ({ ...prev, [key]: value }));
+    setServerFieldErrors((prev) => ({
+      ...prev,
+      [key]: undefined,
+      bankAccount: key === "ifsc" || key === "bankAccount" ? undefined : prev.bankAccount,
+    }));
+    setServerError("");
   };
 
   const markTouched = (key: string) =>
     setTouched((prev) => ({ ...prev, [key]: true }));
 
-  const errors: Partial<Record<keyof FormState, string>> = {
+  const selectedState = stateOptions.find((option) => option.value === form.state) ?? null;
+  const errors: FieldErrors = {
     name:
       effectiveName.trim() === ""
         ? "Name is required"
@@ -181,7 +207,8 @@ export default function ProfileCreationPage() {
           ? "Enter a valid email"
           : "",
     firmName: form.firmName.trim() === "" ? "Firm name is required" : "",
-    address: form.address.trim() === "" ? "Address is required" : "",
+    address: form.address.trim().length < 8 ? "Enter at least 8 characters for the address" : "",
+    state: selectedState ? "" : "Select a state or union territory",
     gstNo:
       form.gstNo.trim() === ""
         ? "GST number is required"
@@ -214,22 +241,8 @@ export default function ProfileCreationPage() {
         : "",
   };
 
-  const isValid =
-    !errors.name &&
-    !errors.emailPoc &&
-    !errors.pan &&
-    !errors.firmEmail &&
-    !errors.firmName &&
-    !errors.address &&
-    !errors.gstNo &&
-    !errors.gstCertificate &&
-    !errors.msmeCertificate &&
-    !errors.electricityBill &&
-    !errors.bankAccount &&
-    !errors.ifsc &&
-    !errors.accountHolder &&
-    !errors.bankName &&
-    !errors.upiId;
+  const fieldError = (key: keyof FormState) => serverFieldErrors[key] || (touched[key] ? errors[key] : "");
+  const stateError = fieldError("state");
 
   const handleFile = (key: DocumentKey, file: File | null) => {
     update(key, file);
@@ -239,44 +252,33 @@ export default function ProfileCreationPage() {
     markTouched(key);
   };
 
-  const resolveDocument = async (key: DocumentKey) => {
+  const getDocument = (key: DocumentKey) => {
     const file = form[key];
-    if (file) {
-      return uploadPrivateFile(file, "kyc");
-    }
-
-    const existing = existingDocuments[key];
-    if (existing) {
-      return existing;
-    }
-
+    const document = file ? uploadedDocuments.current.get(file) ?? file : existingDocuments[key];
+    if (document) return document;
     throw new Error("Required document is missing");
   };
 
-  const handleSubmit = async () => {
-    const allFields = [...REQUIRED_FIELDS, "gstCertificate", "msmeCertificate", "electricityBill"];
-    setTouched(Object.fromEntries(allFields.map((f) => [f, true])));
-    if (!isValid) return;
+  const resolveDocument = async (document: File | MediaRef) => {
+    if (!(document instanceof File)) return document;
+    const uploaded = await uploadPrivateFile(document, "kyc");
+    uploadedDocuments.current.set(document, uploaded);
+    return uploaded;
+  };
 
-    if (
-      (!form.gstCertificate && !existingDocuments.gstCertificate) ||
-      (!form.msmeCertificate && !existingDocuments.msmeCertificate) ||
-      (!form.electricityBill && !existingDocuments.electricityBill)
-    ) {
-      return;
-    }
+  const handleSubmit = async () => {
+    if (submissionStage) return;
+    setTouched(Object.fromEntries(Object.keys(errors).map((field) => [field, true])));
+    setServerError("");
+    setServerFieldErrors({});
+    if (Object.values(errors).some(Boolean)) return;
 
     try {
-      setSubmitting(true);
-      setServerError("");
-
-      const [gstCertificate, msmeCertificate, electricityBill] = await Promise.all([
-        resolveDocument("gstCertificate"),
-        resolveDocument("msmeCertificate"),
-        resolveDocument("electricityBill"),
-      ]);
-
-      const result = await userApi.submitProfileVerification({
+      setSubmissionStage("validating");
+      const gstDocument = getDocument("gstCertificate");
+      const msmeDocument = getDocument("msmeCertificate");
+      const billDocument = getDocument("electricityBill");
+      const details = {
         userDetails: {
           fullName: effectiveName.trim(),
           email: effectiveEmailPoc.trim() || undefined,
@@ -288,10 +290,9 @@ export default function ProfileCreationPage() {
           name: form.firmName.trim(),
           email: form.firmEmail.trim().toLowerCase(),
           address: form.address.trim(),
+          state: form.state,
+          country: "India" as const,
           gstNumber: form.gstNo.trim().toUpperCase(),
-          gstCertificate,
-          msmeCertificate,
-          electricityBill,
         },
         payoutDetails: {
           bankAccountNumber: form.bankAccount.trim(),
@@ -300,6 +301,29 @@ export default function ProfileCreationPage() {
           bankName: form.bankName.trim(),
           upiId: form.upiId.trim() || undefined,
         },
+      };
+
+      await userApi.validateProfileVerification({
+        ...details,
+        firmDetails: {
+          ...details.firmDetails,
+          gstCertificate: describeDocument(gstDocument),
+          msmeCertificate: describeDocument(msmeDocument),
+          electricityBill: describeDocument(billDocument),
+        },
+      });
+
+      setSubmissionStage("submitting");
+      const uploads = [resolveDocument(gstDocument), resolveDocument(msmeDocument), resolveDocument(billDocument)];
+      const [gstCertificate, msmeCertificate, electricityBill] = await Promise.all(uploads).catch(async (error) => {
+        // Let successful uploads reach the cache before enabling another attempt.
+        await Promise.allSettled(uploads);
+        throw error;
+      });
+
+      const result = await userApi.submitProfileVerification({
+        ...details,
+        firmDetails: { ...details.firmDetails, gstCertificate, msmeCertificate, electricityBill },
       });
 
       setOwnerProfileVerificationState(
@@ -309,9 +333,17 @@ export default function ProfileCreationPage() {
       router.replace("/onboarding/review");
       void refreshCurrentUser().catch(() => undefined);
     } catch (error) {
+      if (isAxiosError<ApiResponse<unknown>>(error) && Array.isArray(error.response?.data?.details)) {
+        const fieldErrors: FieldErrors = {};
+        for (const { path, message } of error.response.data.details) {
+          const field = formFieldsByApiPath.get(path.split(".", 2).join("."));
+          if (field) fieldErrors[field] ??= message;
+        }
+        setServerFieldErrors(fieldErrors);
+      }
       setServerError(getApiErrorMessage(error, "Could not submit profile for approval"));
     } finally {
-      setSubmitting(false);
+      setSubmissionStage(null);
     }
   };
 
@@ -332,7 +364,7 @@ export default function ProfileCreationPage() {
             value={effectiveName}
             onChange={(v) => update("name", v)}
             onBlur={() => markTouched("name")}
-            error={touched.name ? errors.name : ""}
+            error={fieldError("name")}
             placeholder="Rohit Sharma"
           />
 
@@ -349,7 +381,7 @@ export default function ProfileCreationPage() {
             value={effectiveEmailPoc}
             onChange={(v) => update("emailPoc", v)}
             onBlur={() => markTouched("emailPoc")}
-            error={touched.emailPoc ? errors.emailPoc : ""}
+            error={fieldError("emailPoc")}
             placeholder="poc@company.com"
           />
         </div>
@@ -364,7 +396,7 @@ export default function ProfileCreationPage() {
             value={form.pan}
             onChange={(v) => update("pan", v.toUpperCase().slice(0, 10))}
             onBlur={() => markTouched("pan")}
-            error={touched.pan ? errors.pan : ""}
+            error={fieldError("pan")}
             placeholder="ABCDE1234F"
           />
 
@@ -374,7 +406,7 @@ export default function ProfileCreationPage() {
             value={form.firmEmail}
             onChange={(v) => update("firmEmail", v)}
             onBlur={() => markTouched("firmEmail")}
-            error={touched.firmEmail ? errors.firmEmail : ""}
+            error={fieldError("firmEmail")}
             placeholder="firm@company.com"
           />
 
@@ -384,7 +416,7 @@ export default function ProfileCreationPage() {
             value={form.firmName}
             onChange={(v) => update("firmName", v)}
             onBlur={() => markTouched("firmName")}
-            error={touched.firmName ? errors.firmName : ""}
+            error={fieldError("firmName")}
             placeholder="Sharma Industries"
           />
 
@@ -395,9 +427,46 @@ export default function ProfileCreationPage() {
             value={form.address}
             onChange={(v) => update("address", v)}
             onBlur={() => markTouched("address")}
-            error={touched.address ? errors.address : ""}
-            placeholder="Plot no., street, city, state, pincode"
+            error={fieldError("address")}
+            placeholder="Plot no., street, city, PIN code"
           />
+
+          <div className={styles.field}>
+            <label className={styles.fieldLabel} htmlFor={stateId}>
+              State / Union Territory <span className={styles.required}>*</span>
+            </label>
+            <Select
+              inputId={stateId}
+              instanceId={stateId}
+              options={stateOptions}
+              value={selectedState}
+              onChange={(option) => update("state", option?.value || "")}
+              onBlur={() => markTouched("state")}
+              isSearchable
+              required
+              aria-invalid={Boolean(stateError)}
+              aria-errormessage={stateError ? `${stateId}-error` : undefined}
+              placeholder="Select or search"
+              styles={{
+                control: (base, { isFocused }) => ({
+                  ...base,
+                  minHeight: 44,
+                  background: isFocused ? "#ffffff" : "#eef0f3",
+                  border: `1.5px solid ${stateError ? "#ef4444" : isFocused ? "#2563eb" : "transparent"}`,
+                  borderRadius: 10,
+                  boxShadow: "none",
+                  fontSize: 13,
+                  "&:hover": { borderColor: "#2563eb" },
+                }),
+                valueContainer: (base) => ({ ...base, paddingLeft: 12 }),
+                placeholder: (base) => ({ ...base, color: "#9ca3af" }),
+                menu: (base) => ({ ...base, fontSize: 13, zIndex: 5 }),
+              }}
+            />
+            {stateError && <p id={`${stateId}-error`} className={styles.errorText}>{stateError}</p>}
+          </div>
+
+          <Field label="Country" value="India" readOnly />
 
           <Field
             label="GST No."
@@ -405,7 +474,7 @@ export default function ProfileCreationPage() {
             value={form.gstNo}
             onChange={(v) => update("gstNo", v.toUpperCase().slice(0, 15))}
             onBlur={() => markTouched("gstNo")}
-            error={touched.gstNo ? errors.gstNo : ""}
+            error={fieldError("gstNo")}
             placeholder="27ABCDE1234F1Z5"
           />
 
@@ -415,7 +484,7 @@ export default function ProfileCreationPage() {
             file={form.gstCertificate}
             existingFile={existingDocuments.gstCertificate}
             onChange={(f) => handleFile("gstCertificate", f)}
-            error={touched.gstCertificate ? errors.gstCertificate : ""}
+            error={fieldError("gstCertificate")}
           />
 
           <FileField
@@ -424,7 +493,7 @@ export default function ProfileCreationPage() {
             file={form.msmeCertificate}
             existingFile={existingDocuments.msmeCertificate}
             onChange={(f) => handleFile("msmeCertificate", f)}
-            error={touched.msmeCertificate ? errors.msmeCertificate : ""}
+            error={fieldError("msmeCertificate")}
           />
 
           <FileField
@@ -433,7 +502,7 @@ export default function ProfileCreationPage() {
             file={form.electricityBill}
             existingFile={existingDocuments.electricityBill}
             onChange={(f) => handleFile("electricityBill", f)}
-            error={touched.electricityBill ? errors.electricityBill : ""}
+            error={fieldError("electricityBill")}
           />
         </div>
 
@@ -449,7 +518,7 @@ export default function ProfileCreationPage() {
               update("bankAccount", v.replace(/\D/g, "").slice(0, 18))
             }
             onBlur={() => markTouched("bankAccount")}
-            error={touched.bankAccount ? errors.bankAccount : ""}
+            error={fieldError("bankAccount")}
             placeholder="XXXXXXXXXXXX"
           />
 
@@ -459,7 +528,7 @@ export default function ProfileCreationPage() {
             value={form.ifsc}
             onChange={(v) => update("ifsc", v.toUpperCase().slice(0, 11))}
             onBlur={() => markTouched("ifsc")}
-            error={touched.ifsc ? errors.ifsc : ""}
+            error={fieldError("ifsc")}
             placeholder="SBIN0001234"
           />
 
@@ -469,7 +538,7 @@ export default function ProfileCreationPage() {
             value={form.accountHolder}
             onChange={(v) => update("accountHolder", v)}
             onBlur={() => markTouched("accountHolder")}
-            error={touched.accountHolder ? errors.accountHolder : ""}
+            error={fieldError("accountHolder")}
             placeholder="As per bank records"
           />
 
@@ -479,7 +548,7 @@ export default function ProfileCreationPage() {
             value={form.bankName}
             onChange={(v) => update("bankName", v)}
             onBlur={() => markTouched("bankName")}
-            error={touched.bankName ? errors.bankName : ""}
+            error={fieldError("bankName")}
             placeholder="State Bank of India"
           />
 
@@ -488,7 +557,7 @@ export default function ProfileCreationPage() {
             value={form.upiId}
             onChange={(v) => update("upiId", v)}
             onBlur={() => markTouched("upiId")}
-            error={touched.upiId ? errors.upiId : ""}
+            error={fieldError("upiId")}
             placeholder="name@upi (optional)"
           />
         </div>
@@ -500,10 +569,12 @@ export default function ProfileCreationPage() {
         <button
           type="button"
           onClick={handleSubmit}
-          disabled={submitting}
+          disabled={Boolean(submissionStage)}
           className={`${styles.ctaBtn} btn-primary`}
         >
-          {submitting ? "Uploading & Submitting..." : "Submit for Approval"}
+          {submissionStage === "validating" && "Validating..."}
+          {submissionStage === "submitting" && "Uploading & Submitting..."}
+          {!submissionStage && "Submit for Approval"}
         </button>
       </div>
     </div>
@@ -521,28 +592,34 @@ function Field({
   error,
   placeholder,
   disabled,
+  readOnly,
 }: {
   label: string;
   required?: boolean;
   value: string;
-  onChange: (v: string) => void;
+  onChange?: (v: string) => void;
   onBlur?: () => void;
   error?: string;
   placeholder?: string;
   disabled?: boolean;
+  readOnly?: boolean;
 }) {
+  const id = useId();
   return (
     <div className={styles.field}>
-      <label className={styles.fieldLabel}>
+      <label className={styles.fieldLabel} htmlFor={id}>
         {label} {required && <span className={styles.required}>*</span>}
       </label>
       <input
+        id={id}
         type="text"
         value={value}
-        onChange={(e) => onChange(e.target.value)}
+        onChange={onChange ? (e) => onChange(e.target.value) : undefined}
         onBlur={onBlur}
         placeholder={placeholder}
         disabled={disabled}
+        readOnly={readOnly}
+        aria-invalid={Boolean(error)}
         className={`${styles.input} ${error ? styles.inputError : ""} ${disabled ? styles.inputDisabled : ""}`}
       />
       {error && <p className={styles.errorText}>{error}</p>}
@@ -569,13 +646,15 @@ function TextAreaField({
   error?: string;
   placeholder?: string;
 }) {
+  const id = useId();
   return (
     <div className={styles.field}>
-      <label className={styles.fieldLabel}>
+      <label className={styles.fieldLabel} htmlFor={id}>
         {label} {required && <span className={styles.required}>*</span>}
       </label>
       {hint && <p className={styles.fieldHint}>{hint}</p>}
       <textarea
+        id={id}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         onBlur={onBlur}

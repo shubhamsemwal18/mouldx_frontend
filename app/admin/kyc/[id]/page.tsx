@@ -238,7 +238,7 @@ export default function KycReviewDetailPage({
               <Row label="Email ID" value={kyc.firmDetails?.email || "-"} />
               <Row label="PAN" value={kyc.personalDetails?.panNumber || "-"} isLast />
               <Row label="Firm Name" value={kyc.firmDetails?.name || "-"} />
-              <Row label="Address" value={kyc.firmDetails?.address || "-"} />
+              <Row label="Address" value={[kyc.firmDetails?.address, kyc.firmDetails?.state, kyc.firmDetails?.country].filter(Boolean).join(", ") || "-"} />
               <Row label="GST No." value={kyc.firmDetails?.gstNumber || "-"} isLast />
             </div>
 

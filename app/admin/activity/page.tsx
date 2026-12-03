@@ -8,9 +8,12 @@ import { useAdminNotifications } from "@/app/lib/admin-notification-context";
 import { getApiErrorMessage } from "@/app/lib/api";
 import styles from "./ActivityLog.module.css";
 
+const PAGE_SIZES = [20, 50, 100];
+
 export default function ActivityLogPage() {
   const { unreadCount, version, busy, refresh, markRead, markAllRead, remove } = useAdminNotifications();
   const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(PAGE_SIZES[0]);
   const [reload, setReload] = useState(0);
   const [data, setData] = useState<AdminNotificationList | null>(null);
   const [loading, setLoading] = useState(true);
@@ -25,7 +28,7 @@ export default function ActivityLogPage() {
     const load = async () => {
       setLoading(true); setLoadError("");
       try {
-        const result = await adminNotificationApi.list({ page, limit: 20 }, controller.signal);
+        const result = await adminNotificationApi.list({ page, limit }, controller.signal);
         if (controller.signal.aborted) return;
         if (page > Math.max(1, result.pagination.pages)) { setPage(Math.max(1, result.pagination.pages)); return; }
         setData(result);
@@ -36,7 +39,7 @@ export default function ActivityLogPage() {
     };
     void load();
     return () => controller.abort();
-  }, [page, version, reload]);
+  }, [page, limit, version, reload]);
 
   const notifications = data?.notifications || [];
   const allSelected = notifications.length > 0 && notifications.every((n) => selected.has(n._id));
@@ -106,9 +109,26 @@ export default function ActivityLogPage() {
       </div>
       {data && data.pagination.total > 0 && <div className={styles.pagination}>
         <span>{data.pagination.total} notification{data.pagination.total === 1 ? "" : "s"} · Page {page} of {Math.max(1, data.pagination.pages)}</span>
-        <div className={styles.actions}>
-          <button type="button" className={styles.actionButton} aria-label="Previous page" disabled={busy || loading || page === 1} onClick={() => { setSelected(new Set()); setPage((p) => p - 1); }}><ChevronLeft size={16} /></button>
-          <button type="button" className={styles.actionButton} aria-label="Next page" disabled={busy || loading || !data.pagination.hasNextPage} onClick={() => { setSelected(new Set()); setPage((p) => p + 1); }}><ChevronRight size={16} /></button>
+        <div className={styles.paginationControls}>
+          <label className={styles.pageSize}>
+            Per page
+            <select
+              className={styles.pageSizeSelect}
+              value={limit}
+              disabled={busy || loading}
+              onChange={(event) => {
+                setLimit(Number(event.target.value));
+                setPage(1);
+                setSelected(new Set());
+              }}
+            >
+              {PAGE_SIZES.map((size) => <option key={size} value={size}>{size}</option>)}
+            </select>
+          </label>
+          <div className={styles.actions}>
+            <button type="button" className={styles.actionButton} aria-label="Previous page" disabled={busy || loading || page === 1} onClick={() => { setSelected(new Set()); setPage((p) => p - 1); }}><ChevronLeft size={16} /></button>
+            <button type="button" className={styles.actionButton} aria-label="Next page" disabled={busy || loading || !data.pagination.hasNextPage} onClick={() => { setSelected(new Set()); setPage((p) => p + 1); }}><ChevronRight size={16} /></button>
+          </div>
         </div>
       </div>}
     </div>

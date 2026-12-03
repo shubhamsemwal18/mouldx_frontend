@@ -2,12 +2,13 @@ import type { BookingStatus } from "./booking-types";
 
 export type ChatKind = "booking" | "support";
 export type ChatParty = "customer" | "host";
-export type ChatRole = ChatParty | "admin";
+export type ChatRole = ChatParty | "user" | "admin";
 export interface Conversation {
   _id: string;
   kind: ChatKind;
-  party: ChatParty | "both";
+  party: ChatParty | "both" | "general";
   title: string;
+  subject?: string;
   status: "open" | "resolved";
   viewerRole: ChatRole;
   canSend: boolean;
@@ -22,7 +23,7 @@ export interface Conversation {
     startDate?: string;
     endDate?: string;
     product: { name: string; code?: string; slug?: string; imageUrl?: string };
-  };
+  } | null;
 }
 export interface ConversationList {
   conversations: Conversation[];

@@ -1,10 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
 import styles from "./ProductDetails.module.css";
+import type { ComposerInput } from "@/app/components/media/ImageComposer";
+import { getEditSource } from "@/app/lib/image-edit";
 import { getApiErrorMessage } from "@/app/lib/api";
 import { useAuth } from "@/app/lib/auth-context";
+import { BRAND_LOGO_OPTIONS, DEFAULT_BRAND_LOGO, getBrandLogoOption, type BrandLogoOption } from "@/app/lib/brand-logo";
 import { categoryApi, type PublishedCategory } from "@/app/lib/category-api";
 import {
   formatBytes,
@@ -25,7 +29,6 @@ const REGEX = {
 
 const MOULD_TYPES: MouldType[] = ["Injection", "Blow", "Die-Cast", "Compression"];
 const RUNNER_TYPES: RunnerType[] = ["Hot Runner", "Cold Runner"];
-const YES_NO = ["No", "Yes"];
 const MAX_COMPONENTS = 10;
 
 interface Option {
@@ -116,7 +119,7 @@ interface MouldState {
   cycleTime: string;
   tonnage: string;
   runnerType: string;
-  changeableLogo: string;
+  changeableLogo: BrandLogoOption;
 }
 
 const emptyProduct = (): ProductState => ({
@@ -159,7 +162,7 @@ const emptyMould = (): MouldState => ({
   cycleTime: "",
   tonnage: "",
   runnerType: RUNNER_TYPES[0],
-  changeableLogo: "No",
+  changeableLogo: DEFAULT_BRAND_LOGO,
 });
 
 const req = (v: string, re: RegExp, msg: string) =>
@@ -356,6 +359,22 @@ function SelectField({
 const MAX_IMAGES = 10;
 const MAX_VIDEOS = 5;
 
+// The crop/blur composer and its libraries load only once photos are picked.
+const ImageComposer = dynamic(() => import("@/app/components/media/ImageComposer"), {
+  ssr: false,
+  loading: () => (
+    <div className={styles.composerLoading} role="status">
+      Opening photos…
+    </div>
+  ),
+});
+
+interface ComposeJob {
+  inputs: ComposerInput[];
+  /** Set when re-editing one photo already in the gallery. */
+  replaceIndex?: number;
+}
+
 function MediaGallery({
   label,
   accept,
@@ -365,6 +384,7 @@ function MediaGallery({
   error,
   onAdd,
   onRemove,
+  onReplace,
   onMakeCover,
   required = false,
 }: {
@@ -376,11 +396,24 @@ function MediaGallery({
   error?: string;
   onAdd: (files: File[]) => void;
   onRemove: (index: number) => void;
+  /** Swaps in a re-edited photo; enables the Edit button on composed photos. */
+  onReplace?: (index: number, file: File) => void;
   onMakeCover?: (index: number) => void;
   required?: boolean;
 }) {
   const [rejected, setRejected] = useState<string[]>([]);
+  const [composing, setComposing] = useState<ComposeJob | null>(null);
   const remaining = max - items.length;
+
+  const finishComposing = (files: File[]) => {
+    const job = composing;
+    setComposing(null);
+    if (job?.replaceIndex !== undefined) {
+      if (files[0]) onReplace?.(job.replaceIndex, files[0]);
+    } else if (files.length) {
+      onAdd(files);
+    }
+  };
 
   return (
     <div className={styles.galleryBlock}>
@@ -425,6 +458,20 @@ function MediaGallery({
             )}
 
             {index === 0 && kind === "image" && <span className={styles.galleryCover}>Cover</span>}
+
+            {kind === "image" && onReplace && item.file && getEditSource(item.file) && (
+              <button
+                type="button"
+                className={styles.galleryEdit}
+                onClick={() => {
+                  const source = getEditSource(item.file!);
+                  if (source) setComposing({ inputs: [{ file: source.file, edits: source.edits }], replaceIndex: index });
+                }}
+                aria-label={`Edit ${label} ${index + 1}`}
+              >
+                Edit
+              </button>
+            )}
           </div>
         ))}
 
@@ -453,7 +500,11 @@ function MediaGallery({
                 }
 
                 setRejected(problems);
-                if (accepted.length) onAdd(accepted);
+                // Photos are reviewed, cropped and compressed before they join the gallery.
+                if (accepted.length) {
+                  if (kind === "image") setComposing({ inputs: accepted.map((file) => ({ file })) });
+                  else onAdd(accepted);
+                }
                 e.target.value = "";
               }}
               className={styles.mediaInput}
@@ -475,8 +526,19 @@ function MediaGallery({
       <p className={styles.galleryHint}>
         {kind === "image" ? "JPG, PNG or WebP" : "MP4 or MOV"} · up to{" "}
         {formatBytes(MAX_UPLOAD_BYTES)} each
+        {kind === "image" ? " · photos are cropped square and optimised before upload" : ""}
         {kind === "image" && items.length > 1 ? " · tap “Set cover” to choose the main image" : ""}
       </p>
+
+      {composing && (
+        <ImageComposer
+          inputs={composing.inputs}
+          confirmLabel={composing.replaceIndex === undefined ? "Next" : "Save"}
+          allowRemove={composing.replaceIndex === undefined}
+          onCancel={() => setComposing(null)}
+          onComplete={finishComposing}
+        />
+      )}
     </div>
   );
 }
@@ -488,6 +550,7 @@ function MediaSection({
   videos,
   onAddImages,
   onRemoveImage,
+  onReplaceImage,
   onMakeCoverImage,
   onAddVideos,
   onRemoveVideo,
@@ -498,6 +561,7 @@ function MediaSection({
   videos: MediaItem[];
   onAddImages: (files: File[]) => void;
   onRemoveImage: (index: number) => void;
+  onReplaceImage: (index: number, file: File) => void;
   onMakeCoverImage: (index: number) => void;
   onAddVideos: (files: File[]) => void;
   onRemoveVideo: (index: number) => void;
@@ -520,6 +584,7 @@ function MediaSection({
           ctx.touch(imagesKey);
         }}
         onRemove={onRemoveImage}
+        onReplace={onReplaceImage}
         onMakeCover={onMakeCoverImage}
       />
 
@@ -603,6 +668,7 @@ function MouldFields({
   set,
   onAddImages,
   onRemoveImage,
+  onReplaceImage,
   onMakeCoverImage,
   onAddVideos,
   onRemoveVideo,
@@ -613,6 +679,7 @@ function MouldFields({
   set: (patch: Partial<MouldState>) => void;
   onAddImages: (files: File[]) => void;
   onRemoveImage: (index: number) => void;
+  onReplaceImage: (index: number, file: File) => void;
   onMakeCoverImage: (index: number) => void;
   onAddVideos: (files: File[]) => void;
   onRemoveVideo: (index: number) => void;
@@ -628,6 +695,7 @@ function MouldFields({
         videos={m.videos}
         onAddImages={onAddImages}
         onRemoveImage={onRemoveImage}
+        onReplaceImage={onReplaceImage}
         onMakeCoverImage={onMakeCoverImage}
         onAddVideos={onAddVideos}
         onRemoveVideo={onRemoveVideo}
@@ -657,7 +725,12 @@ function MouldFields({
 
       <div className="mt-3 grid grid-cols-2 gap-3">
         <SelectField label="Hot/Cold Runner" value={m.runnerType} options={toOptions(RUNNER_TYPES)} onChange={(v) => set({ runnerType: v })} />
-        <SelectField label="Changeable Logo" value={m.changeableLogo} options={toOptions(YES_NO)} onChange={(v) => set({ changeableLogo: v })} />
+        <SelectField
+          label="Changeable Logo"
+          value={m.changeableLogo}
+          options={toOptions(BRAND_LOGO_OPTIONS)}
+          onChange={(value) => set({ changeableLogo: getBrandLogoOption(value) })}
+        />
       </div>
     </>
   );
@@ -852,7 +925,7 @@ export default function ProductDetailsPage() {
               cycleTime: str(stored.expectedCycleTime),
               tonnage: str(stored.recommendedMachineTonnage),
               runnerType: stored.runnerType || RUNNER_TYPES[0],
-              changeableLogo: stored.changeableBrandLogo ? "Yes" : "No",
+              changeableLogo: getBrandLogoOption(stored.changeableBrandLogo),
             };
           })
         );
@@ -958,6 +1031,13 @@ export default function ProductDetailsPage() {
     setP({ [key]: product[key].filter((_, i) => i !== index) } as Partial<ProductState>);
   };
 
+  const replaceProductImage = (index: number, file: File) => {
+    const previous = product.images[index];
+    if (previous?.file && previous.previewUrl) URL.revokeObjectURL(previous.previewUrl);
+    const [next] = toMediaItems([file]);
+    setProduct((prev) => ({ ...prev, images: prev.images.map((item, i) => (i === index ? next : item)) }));
+  };
+
   const makeProductCover = (index: number) =>
     setProduct((prev) => ({ ...prev, images: moveToFront(prev.images, index) }));
 
@@ -976,6 +1056,17 @@ export default function ProductDetailsPage() {
     setMoulds((prev) =>
       prev.map((mould, i) =>
         i === mouldIndex ? { ...mould, [key]: mould[key].filter((_, j) => j !== index) } : mould
+      )
+    );
+  };
+
+  const replaceMouldImage = (mouldIndex: number, index: number, file: File) => {
+    const previous = moulds[mouldIndex]?.images[index];
+    if (previous?.file && previous.previewUrl) URL.revokeObjectURL(previous.previewUrl);
+    const [next] = toMediaItems([file]);
+    setMoulds((prev) =>
+      prev.map((mould, i) =>
+        i === mouldIndex ? { ...mould, images: mould.images.map((item, j) => (j === index ? next : item)) } : mould
       )
     );
   };
@@ -1086,7 +1177,7 @@ export default function ProductDetailsPage() {
         expectedCycleTime: num(mould.cycleTime),
         recommendedMachineTonnage: num(mould.tonnage),
         runnerType: mould.runnerType as RunnerType,
-        changeableBrandLogo: mould.changeableLogo === "Yes",
+        changeableBrandLogo: mould.changeableLogo,
         imageIds,
         videoIds,
         ...(multiple
@@ -1283,6 +1374,7 @@ export default function ProductDetailsPage() {
                 videos={product.videos}
                 onAddImages={(files) => addProductMedia("images", files)}
                 onRemoveImage={(i) => removeProductMedia("images", i)}
+                onReplaceImage={replaceProductImage}
                 onMakeCoverImage={makeProductCover}
                 onAddVideos={(files) => addProductMedia("videos", files)}
                 onRemoveVideo={(i) => removeProductMedia("videos", i)}
@@ -1391,6 +1483,7 @@ export default function ProductDetailsPage() {
                   set={(patch) => setMould(0, patch)}
                   onAddImages={(files) => addMouldMedia(0, "images", files)}
                   onRemoveImage={(i) => removeMouldMedia(0, "images", i)}
+                  onReplaceImage={(i, file) => replaceMouldImage(0, i, file)}
                   onMakeCoverImage={(i) => makeMouldCover(0, i)}
                   onAddVideos={(files) => addMouldMedia(0, "videos", files)}
                   onRemoveVideo={(i) => removeMouldMedia(0, "videos", i)}
@@ -1444,6 +1537,7 @@ export default function ProductDetailsPage() {
                         set={(patch) => setMould(i, patch)}
                         onAddImages={(files) => addMouldMedia(i, "images", files)}
                         onRemoveImage={(idx) => removeMouldMedia(i, "images", idx)}
+                        onReplaceImage={(idx, file) => replaceMouldImage(i, idx, file)}
                         onMakeCoverImage={(idx) => makeMouldCover(i, idx)}
                         onAddVideos={(files) => addMouldMedia(i, "videos", files)}
                         onRemoveVideo={(idx) => removeMouldMedia(i, "videos", idx)}

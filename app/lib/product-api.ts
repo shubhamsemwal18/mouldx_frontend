@@ -1,4 +1,5 @@
 import { apiClient, type ApiResponse } from "@/app/lib/api";
+import type { BrandLogoOption } from "@/app/lib/brand-logo";
 import type {
   Dimensions,
   LatLng,
@@ -31,7 +32,7 @@ export interface ComponentInput {
 export interface MouldInput {
   mouldNameOrId?: string;
   mouldType?: MouldType;
-  yearOfManufacturing?: number;
+  // yearOfManufacturing?: number;
   dimensions?: Partial<Dimensions>;
   weight?: number;
   cavities?: number;
@@ -39,7 +40,7 @@ export interface MouldInput {
   expectedCycleTime?: number;
   recommendedMachineTonnage?: number;
   runnerType?: RunnerType;
-  changeableBrandLogo?: boolean;
+  changeableBrandLogo?: BrandLogoOption;
   imageIds?: string[];
   videoIds?: string[];
   component?: ComponentInput;
