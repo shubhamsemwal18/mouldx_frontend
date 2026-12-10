@@ -31,7 +31,7 @@ export default function BookingHelp({ bookingId, status, view }: { bookingId: st
         <button className={`${styles.button} ${styles.primary}`} disabled={busy} onClick={() => start("support", "customer")}><MessageCircle size={17} />Message customer</button>
         {status === "approved" && <button className={styles.button} disabled={busy} onClick={() => start("support", "host")}><MessageCircle size={17} />Message host</button>}
       </> : <>
-        <button className={`${styles.button} ${styles.primary}`} disabled={busy || status !== "approved"} onClick={() => start("booking")}><MessageCircle size={17} />{view === "host" ? "Message customer" : "Message owner"}</button>
+        <button className={`${styles.button} ${styles.primary}`} disabled={busy || status !== "approved"} onClick={() => start("booking")}><MessageCircle size={17} />{view === "host" ? "Message an customer" : "Message an owner"}</button>
         <button className={styles.button} disabled={busy} onClick={() => start("support")}><LifeBuoy size={17} />Raise an issue</button>
       </>}
     </div>

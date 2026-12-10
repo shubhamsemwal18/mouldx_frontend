@@ -1640,7 +1640,7 @@
     text-align: center;
     column-gap: 5px;
     row-gap: 5px;
-    padding: 8px 2px;
+    padding: 8px 5px;
     border-radius: 12px;
   }
 
@@ -1672,7 +1672,7 @@
   }
 
   .productThumbnail {
-    width: 88px;
+    width: 140px;
   }
 
   .cardAction {

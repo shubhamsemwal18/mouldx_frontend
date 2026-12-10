@@ -737,7 +737,7 @@ export default function MyMouldsPage() {
           })}
         </div>
 
-        <SearchBar
+        {/* <SearchBar
           value={search}
           onChange={setSearch}
           ariaLabel="Search listings"
@@ -788,7 +788,7 @@ export default function MyMouldsPage() {
               </button>
             )}
           </div>
-        )}
+        )} */}
 
         <Link
           href="/owner/moulds/new/product"
