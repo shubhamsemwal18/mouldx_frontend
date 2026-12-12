@@ -8,7 +8,7 @@ import { FaFacebookF, FaInstagram, FaXTwitter, FaLinkedinIn } from "react-icons/
 import styles from "./Footer.module.css";
 
 
-const SHOW_FOOTER_ON = ["/", "/home", "/about", "/faqs", "/agreement", "/contact", "/privacy-policy", "/terms"];
+const SHOW_FOOTER_ON = ["/", "/home", "/about", "/faqs", "/agreement", "/contact", "/privacy-policy", "/terms-and-conditions", "/data-deletion"];
 
 // const SERVICEABLE_AREAS = ["Delhi", "Haryana", "Uttar Pradesh", "Punjab", "Chandigarh", "Uttarakhand"];
 
@@ -123,8 +123,14 @@ export default function Footer() {
             <span className={styles.legalSep} aria-hidden>
               |
             </span>
-            <Link href="/terms" className={styles.legalLink}>
+            <Link href="/terms-and-conditions" className={styles.legalLink}>
               Terms &amp; Conditions
+            </Link>
+            <span className={styles.legalSep} aria-hidden>
+              |
+            </span>
+            <Link href="/data-deletion" className={styles.legalLink}>
+              Data  &amp; Deletion
             </Link>
           </div>
         </div>
