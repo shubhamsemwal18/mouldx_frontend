@@ -519,10 +519,6 @@
   .tocLink {
     transition: none;
   }
-
-  html {
-    scroll-behavior: auto;
-  }
 }
 
 @media print {
