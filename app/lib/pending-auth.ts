@@ -1,4 +1,5 @@
 import { getSelectedSignupRole, type SignupRole } from "@/app/lib/role-selection";
+import type { OtpDeliveryChannel } from "@/app/lib/auth-api";
 
 export type PendingAuthFlow = "signup" | "login";
 
@@ -6,6 +7,7 @@ export interface PendingAuth {
   flow: PendingAuthFlow;
   identifier: string;
   role: SignupRole;
+  deliveryChannel?: OtpDeliveryChannel;
 }
 
 const PENDING_AUTH_KEY = "mouldx_pending_auth";

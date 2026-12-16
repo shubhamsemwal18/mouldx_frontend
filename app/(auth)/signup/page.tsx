@@ -67,12 +67,12 @@ export default function SignupPage() {
     try {
       setSubmitting(true);
       setServerError("");
-      await authApi.signup({
+      const { deliveryChannel } = await authApi.signup({
         fullName: fullName.trim(),
         phone: phone.trim(),
         email: email.trim() || undefined,
       });
-      setPendingAuth({ flow: "signup", identifier: phone.trim(), role: getSelectedSignupRole() });
+      setPendingAuth({ flow: "signup", identifier: phone.trim(), role: getSelectedSignupRole(), deliveryChannel });
       const next = getSafeNextPath();
       router.push(next ? `/verify-otp?next=${encodeURIComponent(next)}` : "/verify-otp");
     } catch (error) {
@@ -136,14 +136,13 @@ export default function SignupPage() {
         )}
         {serverError && <p className={styles.errorText}>{serverError}</p>}
 
-        {/* Continue with OTP block */}
         <button
           type="button"
           disabled={!isValid || submitting}
           onClick={handleContinue}
           className={`${styles.otpBtn} btn-primary`}
         >
-          {submitting ? "Sending OTP..." : "Continue with OTP"} <span aria-hidden>→</span>
+          {submitting ? "Sending OTP..." : "Get WhatsApp OTP"} <span aria-hidden>→</span>
         </button>
 
         {/* Directly below the OTP button */}
