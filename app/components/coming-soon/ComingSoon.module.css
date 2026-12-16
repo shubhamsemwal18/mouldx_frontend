@@ -1,0 +1,351 @@
+.page {
+    --ink: #0a1224;
+    --cyan: #67d1e5;
+    --blue: #2563eb;
+    --amber: #ffab3d;
+    --muted: #a9b9d3;
+    --line: rgba(148, 178, 230, 0.18);
+    --mx: 70%;
+    --my: 30%;
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    /* Covers the site header and footer */
+    display: flex;
+    overflow-x: hidden;
+    overflow-y: auto;
+    isolation: isolate;
+    color: #fff;
+    background: var(--ink);
+}
+
+/* Blueprint grid and mouse light */
+.page::before,
+.page::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+}
+
+.page::before {
+    background-image: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px);
+    background-size: 44px 44px;
+    opacity: 0.5;
+    -webkit-mask-image: radial-gradient(ellipse at 60% 35%, #000, transparent 78%);
+    mask-image: radial-gradient(ellipse at 60% 35%, #000, transparent 78%);
+}
+
+.page::after {
+    background:
+        radial-gradient(420px circle at var(--mx) var(--my), rgba(103, 209, 229, 0.16), transparent 70%),
+        radial-gradient(70vmax circle at 100% 0, rgba(37, 99, 235, 0.3), transparent 65%);
+}
+
+.shell {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: clamp(24px, 4vh, 40px);
+    width: 100%;
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: clamp(16px, 3.5vw, 40px);
+}
+
+
+/* Hero: everything centered */
+.hero {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    text-align: center;
+    animation: enter 0.8s ease 0.5s both;
+}
+
+.title {
+    margin: 0;
+    font-size: clamp(52px, 17vw, 96px);
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.045em;
+    background: linear-gradient(100deg, #fff 30%, var(--cyan) 45%, var(--amber) 55%, #fff 70%);
+    background-size: 250% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    padding-bottom: 0.08em;
+    animation: shine 6s linear infinite;
+}
+
+.tagline {
+    margin: 0;
+    max-width: 28ch;
+    font-size: clamp(18px, 2.6vw, 28px);
+    font-weight: 600;
+    line-height: 1.35;
+    text-wrap: balance;
+}
+
+.text {
+    margin: 0;
+    max-width: 52ch;
+    color: var(--muted);
+    font-size: clamp(14px, 1.5vw, 17px);
+    line-height: 1.75;
+}
+
+.timer {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+    width: 100%;
+    max-width: 440px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.timer li {
+    display: flex;
+    flex-direction: column;
+    padding: 12px 2px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.05);
+}
+
+.timer strong {
+    font-size: clamp(20px, 5vw, 30px);
+    font-variant-numeric: tabular-nums;
+}
+
+.timer span {
+    color: var(--muted);
+    font-size: 11px;
+}
+
+/* Mould halves: cover the screen, then open to the edges */
+.half {
+    --rest: 100%;
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    width: 50%;
+    z-index: 2;
+    pointer-events: none;
+    background: linear-gradient(150deg, #2b426f, #142344 60%, #1c2f57);
+    border: 0 solid rgba(103, 209, 229, 0.45);
+}
+
+.left {
+    left: 0;
+    border-right-width: 2px;
+    transform: translateX(calc(var(--rest) * -1));
+    animation: openLeft 1.2s cubic-bezier(0.7, 0, 0.2, 1) both;
+}
+
+.right {
+    right: 0;
+    border-left-width: 2px;
+    transform: translateX(var(--rest));
+    animation: openRight 1.2s cubic-bezier(0.7, 0, 0.2, 1) both;
+}
+
+.half i {
+    position: absolute;
+    top: 12%;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--ink);
+    box-shadow: 0 0 0 3px rgba(103, 209, 229, 0.3);
+}
+
+.half i+i {
+    top: auto;
+    bottom: 12%;
+}
+
+.left i {
+    right: 14px;
+}
+
+.right i {
+    left: 14px;
+}
+
+/* Features */
+.features {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.features li {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 16px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: rgba(16, 28, 54, 0.7);
+    animation: enter 0.7s ease calc(var(--i) * 120ms + 250ms) both;
+}
+
+.features svg {
+    flex: none;
+    width: 24px;
+    height: 24px;
+    color: var(--cyan);
+}
+
+.features h2 {
+    margin: 0;
+    font-size: 15px;
+}
+
+.features p {
+    margin: 4px 0 0;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+
+/* Small phones */
+@media (max-width: 359px) {
+    .shell {
+        padding: 14px 12px;
+    }
+
+    .title {
+        font-size: 48px;
+    }
+
+    .timer {
+        gap: 5px;
+    }
+
+    .timer span {
+        font-size: 9.5px;
+    }
+}
+
+/* Tablets */
+@media (min-width: 640px) {
+    .features {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .features li {
+        flex-direction: column;
+        text-align: center;
+    }
+}
+
+/* Laptops and up */
+@media (min-width: 960px) {
+    .title {
+        font-size: clamp(96px, 11vw, 160px);
+    }
+
+    .features li {
+        flex-direction: row;
+        text-align: left;
+    }
+}
+
+@media (min-width: 1400px) {
+    .half {
+        --rest: 94%;
+    }
+
+    /* Keep a slim edge of the mould visible */
+}
+
+/* Large desktops */
+@media (min-width: 1600px) {
+    .shell {
+        max-width: 1480px;
+    }
+
+    .title {
+        font-size: 190px;
+    }
+
+    .tagline {
+        font-size: 34px;
+    }
+
+    .text {
+        font-size: 19px;
+    }
+}
+
+/* Landscape phones */
+@media (max-height: 500px) and (orientation: landscape) {
+    .shell {
+        gap: 16px;
+        padding-top: 12px;
+        padding-bottom: 12px;
+    }
+
+    .hero {
+        gap: 10px;
+    }
+
+    .title {
+        font-size: clamp(44px, 10vw, 72px);
+    }
+
+    .tagline {
+        font-size: 17px;
+    }
+}
+
+@keyframes openLeft {
+    from {
+        transform: translateX(0);
+    }
+}
+
+@keyframes openRight {
+    from {
+        transform: translateX(0);
+    }
+}
+
+@keyframes shine {
+    from {
+        background-position: 100% 0;
+    }
+
+    to {
+        background-position: -150% 0;
+    }
+}
+
+@keyframes enter {
+    from {
+        opacity: 0;
+        transform: translateY(18px);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .title,
+    .hero,
+    .features li,
+    .half {
+        animation: none;
+    }
+}
