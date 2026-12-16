@@ -32,7 +32,7 @@ export interface ComponentInput {
 export interface MouldInput {
   mouldNameOrId?: string;
   mouldType?: MouldType;
-  // yearOfManufacturing?: number;
+  numberOfInserts?: number | null;
   dimensions?: Partial<Dimensions>;
   weight?: number;
   cavities?: number;

@@ -39,6 +39,8 @@ interface Option {
 const toOptions = (values: readonly string[]): Option[] =>
   values.map((value) => ({ value, label: value }));
 
+const PRODUCT_SURFACE_FINISH_OPTIONS = toOptions(["Gloss", "Matte", "Gloss & Matte"]);
+
 const toCategoryOptions = (categories: PublishedCategory[]): Option[] =>
   categories.map((category) => ({ value: category._id, label: category.title }));
 
@@ -110,6 +112,7 @@ interface MouldState {
   videos: MediaItem[];
   mouldNameOrId: string;
   mouldType: string;
+  numberOfInserts: string;
   length: string;
   breadth: string;
   height: string;
@@ -153,6 +156,7 @@ const emptyMould = (): MouldState => ({
   videos: [],
   mouldNameOrId: "",
   mouldType: MOULD_TYPES[0],
+  numberOfInserts: "",
   length: "",
   breadth: "",
   height: "",
@@ -183,10 +187,11 @@ function validateAll(
   product: ProductState,
   components: ComponentState[],
   moulds: MouldState[],
-  { hasCategory, hasSubCategory, requiresSubCategory }: {
+  { hasCategory, hasSubCategory, requiresSubCategory, optionalInsertPositions }: {
     hasCategory: boolean;
     hasSubCategory: boolean;
     requiresSubCategory: boolean;
+    optionalInsertPositions: ReadonlySet<number>;
   }
 ) {
   const e: Record<string, string> = {};
@@ -209,7 +214,7 @@ function validateAll(
   add("p.height", decPositive(product.height));
   add("p.weight", decPositive(product.weight));
   add("p.material", req(product.material, REGEX.text, "Enter a valid material"));
-  add("p.surfaceFinish", req(product.surfaceFinish, REGEX.text, "Enter a valid surface finish"));
+  add("p.surfaceFinish", product.surfaceFinish.trim() ? "" : "Required");
   add("p.perDayCharges", dec(product.perDayCharges));
   add("p.securityDeposit", dec(product.securityDeposit));
 
@@ -235,6 +240,8 @@ function validateAll(
       const k = `m.${i}`;
       add(`${k}.mouldNameOrId`, req(m.mouldNameOrId, REGEX.mouldNameOrId, "3–80 characters, letters/numbers only"));
       add(`${k}.images`, m.images.length > 0 ? "" : "At least one image is required");
+      add(`${k}.numberOfInserts`,
+        !optionalInsertPositions.has(i) && !m.numberOfInserts.trim() ? "Required" : optionalCountError(m.numberOfInserts));
       add(`${k}.length`, decPositive(m.length));
       add(`${k}.breadth`, decPositive(m.breadth));
       add(`${k}.height`, decPositive(m.height));
@@ -321,7 +328,9 @@ function SelectField({
   value,
   options,
   onChange,
+  onBlur,
   disabled = false,
+  required = false,
   placeholder,
   error,
 }: {
@@ -329,29 +338,38 @@ function SelectField({
   value: string;
   options: Option[];
   onChange: (v: string) => void;
+  onBlur?: () => void;
   disabled?: boolean;
+  required?: boolean;
   placeholder?: string;
   error?: string;
 }) {
   const fieldId = useId();
   return (
     <div>
-      <label htmlFor={fieldId} className={styles.fieldLabel}>{label}</label>
+      <label htmlFor={fieldId} className={styles.fieldLabel}>
+        {label}
+        {required && <span className={styles.requiredMark} aria-hidden> *</span>}
+      </label>
       <select
         id={fieldId}
         value={value}
         onChange={(e) => onChange(e.target.value)}
+        onBlur={onBlur}
         disabled={disabled}
+        aria-required={required || undefined}
+        aria-invalid={Boolean(error)}
+        aria-describedby={error ? `${fieldId}-error` : undefined}
         className={`${styles.select} ${error ? styles.inputError : ""}`}
       >
-        {placeholder !== undefined && <option value="">{placeholder}</option>}
+        {placeholder !== undefined && <option value="" disabled={required}>{placeholder}</option>}
         {options.map((o) => (
           <option key={o.value} value={o.value}>
             {o.label}
           </option>
         ))}
       </select>
-      {error && <p className={styles.errorText}>{error}</p>}
+      {error && <p id={`${fieldId}-error`} className={styles.errorText}>{error}</p>}
     </div>
   );
 }
@@ -665,6 +683,7 @@ function MouldFields({
   ctx,
   base,
   m,
+  requiresInsertCount,
   set,
   onAddImages,
   onRemoveImage,
@@ -676,6 +695,7 @@ function MouldFields({
   ctx: Ctx;
   base: string;
   m: MouldState;
+  requiresInsertCount: boolean;
   set: (patch: Partial<MouldState>) => void;
   onAddImages: (files: File[]) => void;
   onRemoveImage: (index: number) => void;
@@ -701,8 +721,18 @@ function MouldFields({
         onRemoveVideo={onRemoveVideo}
       />
 
-      <div className="mt-3">
+      <div className="mt-3 grid grid-cols-2 gap-3">
         <SelectField label="Mould Type" value={m.mouldType} options={toOptions(MOULD_TYPES)} onChange={(v) => set({ mouldType: v })} />
+        <Field
+          ctx={ctx}
+          id={`${base}.numberOfInserts`}
+          label="No. Of Inserts"
+          value={m.numberOfInserts}
+          required={requiresInsertCount}
+          inputMode="numeric"
+          placeholder="0"
+          onChange={(value) => set({ numberOfInserts: value })}
+        />
       </div>
 
       <DimensionsRow
@@ -744,6 +774,7 @@ export default function ProductDetailsPage() {
   const [product, setProduct] = useState<ProductState>(emptyProduct);
   const [components, setComponents] = useState<ComponentState[]>([emptyComponent()]);
   const [moulds, setMoulds] = useState<MouldState[]>([emptyMould()]);
+  const [optionalInsertPositions, setOptionalInsertPositions] = useState<ReadonlySet<number>>(() => new Set());
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [open, setOpen] = useState<Record<number, boolean>>({});
 
@@ -759,6 +790,9 @@ export default function ProductDetailsPage() {
   const [categoryError, setCategoryError] = useState("");
   const [categoryLoadAttempt, setCategoryLoadAttempt] = useState(0);
 
+  const selectedProductFinish = PRODUCT_SURFACE_FINISH_OPTIONS.find(
+    ({ value }) => value.toLowerCase() === product.surfaceFinish.trim().toLowerCase()
+  );
   const selectedCategory = rootCategories?.find((category) => category._id === product.category);
   const currentSubCategories = subCategoryResult?.parentId === selectedCategory?._id ? subCategoryResult : null;
   const subCategories = currentSubCategories?.categories ?? [];
@@ -866,6 +900,9 @@ export default function ProductDetailsPage() {
         if (cancelled) return;
 
         const { product: listing, moulds: storedMoulds } = detail.pendingUpdate || detail;
+        setOptionalInsertPositions(new Set(detail.moulds
+          .filter((mould) => !mould.numberOfInsertsRequired)
+          .map((mould) => mould.position)));
         setListingStatus(detail.product.status);
         setRevisionStatus(detail.pendingUpdate?.status || null);
         setRevisionId(detail.pendingUpdate?._id);
@@ -916,6 +953,7 @@ export default function ProductDetailsPage() {
               videos: toStoredMedia(stored.videos),
               mouldNameOrId: stored.mouldNameOrId || "",
               mouldType: stored.mouldType || MOULD_TYPES[0],
+              numberOfInserts: str(stored.numberOfInserts),
               length: str(stored.dimensions?.length),
               breadth: str(stored.dimensions?.breadth),
               height: str(stored.dimensions?.height),
@@ -950,6 +988,7 @@ export default function ProductDetailsPage() {
     hasCategory: Boolean(selectedCategory),
     hasSubCategory: Boolean(selectedSubCategory),
     requiresSubCategory: subCategories.length > 0,
+    optionalInsertPositions,
   });
   const ctx: Ctx = {
     errors,
@@ -1166,6 +1205,7 @@ export default function ProductDetailsPage() {
       mouldPayload.push({
         mouldNameOrId: mould.mouldNameOrId.trim() || undefined,
         mouldType: mould.mouldType as MouldType,
+        numberOfInserts: num(mould.numberOfInserts) ?? null,
         dimensions: {
           length: num(mould.length),
           breadth: num(mould.breadth),
@@ -1231,7 +1271,10 @@ export default function ProductDetailsPage() {
     setServerError("");
     setServerDetails([]);
 
-    const errorKeys = Object.keys(errors).filter((key) => mode === "submit" || key.endsWith(".coolingLines"));
+    const errorKeys = Object.keys(errors).filter((key) =>
+      mode === "submit" || key.endsWith(".coolingLines") ||
+      (key.endsWith(".numberOfInserts") && errors[key] !== "Required")
+    );
     if (errorKeys.length > 0) {
       setTouched((previous) => ({ ...previous, ...Object.fromEntries(errorKeys.map((key) => [key, true])) }));
       if (count > 0) {
@@ -1393,7 +1436,16 @@ export default function ProductDetailsPage() {
 
               <div className="mt-3 grid grid-cols-2 gap-3">
                 <Field ctx={ctx} id="p.material" label="Material" required value={product.material} placeholder="HDPE" onChange={(v) => setP({ material: v })} />
-                <Field ctx={ctx} id="p.surfaceFinish" label="Surface Finish" required value={product.surfaceFinish} placeholder="Matte" onChange={(v) => setP({ surfaceFinish: v })} />
+                <SelectField
+                  label="Surface Finish"
+                  required
+                  value={selectedProductFinish?.value ?? ""}
+                  placeholder={(!selectedProductFinish && product.surfaceFinish) || "Select surface finish"}
+                  options={PRODUCT_SURFACE_FINISH_OPTIONS}
+                  error={ctx.touched["p.surfaceFinish"] ? ctx.errors["p.surfaceFinish"] : undefined}
+                  onBlur={() => ctx.touch("p.surfaceFinish")}
+                  onChange={(surfaceFinish) => setP({ surfaceFinish })}
+                />
               </div>
 
               <div className="mt-3">
@@ -1480,6 +1532,7 @@ export default function ProductDetailsPage() {
                   ctx={ctx}
                   base="m.0"
                   m={moulds[0]}
+                  requiresInsertCount={!optionalInsertPositions.has(0)}
                   set={(patch) => setMould(0, patch)}
                   onAddImages={(files) => addMouldMedia(0, "images", files)}
                   onRemoveImage={(i) => removeMouldMedia(0, "images", i)}
@@ -1534,6 +1587,7 @@ export default function ProductDetailsPage() {
                         ctx={ctx}
                         base={`m.${i}`}
                         m={m}
+                        requiresInsertCount={!optionalInsertPositions.has(i)}
                         set={(patch) => setMould(i, patch)}
                         onAddImages={(files) => addMouldMedia(i, "images", files)}
                         onRemoveImage={(idx) => removeMouldMedia(i, "images", idx)}
