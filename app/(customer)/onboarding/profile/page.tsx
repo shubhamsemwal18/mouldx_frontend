@@ -564,7 +564,7 @@ export default function ProfileCreationPage() {
       </div>
 
       {/* ---------- Sticky submit ---------- */}
-      <div className={styles.ctaBar}>
+      <div className={styles.ctaBar} data-bottom-bar>
         {serverError && <p className={styles.errorText}>{serverError}</p>}
         <button
           type="button"

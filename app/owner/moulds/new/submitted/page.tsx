@@ -71,6 +71,6 @@ export default function ListingSubmittedPage() {
       </div>
       {(update || !approved) && <div className={styles.infoFlag}><p className={styles.infoText}>{update ? detail.product.availability === "maintenance" ? "Your published details stay unchanged. This product remains unavailable for new bookings while under maintenance." : "Customers can still view and book the current published version until your update is approved." : "This listing will appear in Explore after admin approval."}</p></div>}
     </div>
-    <div className={styles.ctaBar}><Link href={`/owner/moulds/${detail.product._id}`} className={`${styles.dashboardBtn} btn-primary`}>View Product</Link><Link href="/owner/moulds" className={styles.myMouldsLink}>View My Products</Link></div>
+    <div className={styles.ctaBar} data-bottom-bar><Link href={`/owner/moulds/${detail.product._id}`} className={`${styles.dashboardBtn} btn-primary`}>View Product</Link><Link href="/owner/moulds" className={styles.myMouldsLink}>View My Products</Link></div>
   </div>;
 }

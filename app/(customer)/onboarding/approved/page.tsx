@@ -119,7 +119,7 @@ export default function ProfileApprovedPage() {
       </div>
 
       {/* ---------- Sticky CTA ---------- */}
-      <div className={styles.ctaBar}>
+      <div className={styles.ctaBar} data-bottom-bar>
         <Link href={isHostMode ? "/owner/moulds/new/product" : "/"} className={`${styles.ctaBtn} btn-primary`}>
           {isHostMode ? "+ List a Mould" : "Explore Moulds"}
         </Link>

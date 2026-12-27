@@ -1604,7 +1604,7 @@ export default function ProductDetailsPage() {
         )}
       </div>
 
-      <div className={styles.ctaBar}>
+      <div className={styles.ctaBar} data-bottom-bar>
         {(serverError || progress) && (
           <div className={styles.ctaStatus}>
             {progress && <p className={styles.ctaProgress}>{progress}</p>}

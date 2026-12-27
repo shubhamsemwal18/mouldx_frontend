@@ -444,7 +444,7 @@ export default function ProductDetailPage({
         </Section>
       </div>
 
-      {!authLoading && !isAdminUser(user) && <div className={styles.ctaBar}>
+      {!authLoading && !isAdminUser(user) && <div className={styles.ctaBar} data-bottom-bar>
         {underMaintenance ? <div className={styles.maintenanceNotice} role="status"><Wrench size={19} aria-hidden="true" /><span><strong>Under maintenance</strong><span>This product is temporarily unavailable for new bookings.</span></span></div> : <Link
           href={`/explore/${product.slug}/dates`}
           className={`${styles.ctaBtn} flex items-center justify-center no-underline btn-primary`}

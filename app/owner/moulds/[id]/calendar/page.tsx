@@ -234,7 +234,7 @@ export default function AvailabilityCalendarPage({
       </div>
 
       {/* ---------- Sticky save ---------- */}
-      <div className={styles.ctaBar}>
+      <div className={styles.ctaBar} data-bottom-bar>
         <button
           type="button"
           onClick={handleSave}
