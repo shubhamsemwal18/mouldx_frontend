@@ -1,36 +1,71 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# MouldX Frontend
 
-## Getting Started
+Web app for MouldX, a B2B mould rental marketplace in India. Customers find and book moulds, hosts list and manage them, and admins review profiles, listings and bookings.
 
-First, run the development server:
+Built with Next.js 16 (App Router), React 19, TypeScript, CSS Modules and Tailwind CSS 4.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+## Setup
+
+You need Node.js 20.9 or later and a running MouldX backend, which is in a separate repository.
+
+1. Install dependencies:
+
+   ```bash
+   npm install
+   ```
+
+2. Create `.env.local`:
+
+   ```dotenv
+   NEXT_PUBLIC_API_BASE_URL=http://localhost:5001/api
+   NEXT_PUBLIC_ASSET_BASE_URL=https://your-asset-host
+   ```
+
+   | Variable | Purpose |
+   | --- | --- |
+   | `NEXT_PUBLIC_API_BASE_URL` | Backend URL, including `/api`. Defaults to `http://localhost:5001/api`. |
+   | `NEXT_PUBLIC_ASSET_BASE_URL` | Host that serves listing images. Optional when images come directly from S3. |
+
+   These values are visible in the browser, so do not put secrets in them.
+
+3. Start the app and open [http://localhost:3000](http://localhost:3000):
+
+   ```bash
+   npm run dev
+   ```
+
+When the backend runs with `NODE_ENV=development`, the OTP for signup and login is always `123456`.
+
+## Scripts
+
+| Command | Purpose |
+| --- | --- |
+| `npm run dev` | Start the development server |
+| `npm run build` | Create a production build |
+| `npm start` | Serve the production build |
+| `npm run lint` | Run ESLint |
+| `npx tsc --noEmit` | Check types |
+
+There is no automated test suite.
+
+## Main areas
+
+| Path | Who it is for |
+| --- | --- |
+| `/`, `/explore` | Everyone. `/` shows the host dashboard to hosts in host mode. |
+| `/login`, `/signup`, `/verify-otp` | Signed-out users |
+| `/onboarding` | Users completing profile verification |
+| `/bookings`, `/inbox`, `/profile` | Signed-in users |
+| `/owner/*` | Approved hosts |
+| `/admin/*` | Admins |
+
+## Project structure
+
+```text
+app/               Routes, grouped by audience
+app/components/    UI components, grouped by feature
+app/lib/           API clients, authentication, types and shared helpers
+public/            Images and video
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
-
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Code conventions, authentication details and API client rules are in [CLAUDE.md](CLAUDE.md).
