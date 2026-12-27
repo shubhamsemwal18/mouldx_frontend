@@ -33,6 +33,19 @@ const toGallery = (images?: Media[] | null, videos?: Media[] | null): GalleryIte
   ...(videos || []).filter((m) => m.url).map((m) => ({ type: "video" as const, src: m.url! })),
 ];
 
+/** Tells the page how tall the fixed action bar is, so its bottom padding always clears it. */
+const trackCtaBarHeight = (bar: HTMLDivElement | null) => {
+  const page = bar?.parentElement;
+  if (!bar || !page) return;
+
+  const observer = new ResizeObserver(() => page.style.setProperty("--cta-bar-height", `${bar.offsetHeight}px`));
+  observer.observe(bar);
+  return () => {
+    observer.disconnect();
+    page.style.removeProperty("--cta-bar-height");
+  };
+};
+
 export default function ProductDetailPage({
   params,
 }: {
@@ -437,14 +450,13 @@ export default function ProductDetailPage({
         {/* ---------- Ratings & Reviews: always last, below every detail section ---------- */}
         <Section
           title="Ratings & Reviews"
-          className={styles.reviewsSection}
           bodyClassName={styles.reviewsBody}
         >
           <ReviewList scope="product" slug={product.slug} />
         </Section>
       </div>
 
-      {!authLoading && !isAdminUser(user) && <div className={styles.ctaBar} data-bottom-bar>
+      {!authLoading && !isAdminUser(user) && <div ref={trackCtaBarHeight} className={styles.ctaBar} data-bottom-bar>
         {underMaintenance ? <div className={styles.maintenanceNotice} role="status"><Wrench size={19} aria-hidden="true" /><span><strong>Under maintenance</strong><span>This product is temporarily unavailable for new bookings.</span></span></div> : <Link
           href={`/explore/${product.slug}/dates`}
           className={`${styles.ctaBtn} flex items-center justify-center no-underline btn-primary`}

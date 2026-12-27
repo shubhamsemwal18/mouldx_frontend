@@ -1,7 +1,14 @@
 .page {
   min-height: 100vh;
   background: #ffffff;
-  padding-bottom: calc(88px + env(safe-area-inset-bottom));
+  /* Clears .ctaBar and the bottom navigation under it. The bar outgrows the usual
+     88px when the maintenance notice wraps, so its real height is used then. */
+  padding-bottom: calc(
+    max(
+      88px + var(--bottom-action-safe-area, env(safe-area-inset-bottom)),
+      var(--cta-bar-height, 0px) + 13px
+    ) + var(--bottom-nav-offset, 0px)
+  );
   box-sizing: border-box;
   width: 100%;
   overflow-x: hidden;
@@ -424,26 +431,8 @@
 }
 
 /* ---------- Ratings & Reviews (always rendered last) ---------- */
-.reviewsSection {
-  margin-top: 28px;
-  background: #ffffff;
-  border: 1px solid #e5e7eb;
-  border-radius: 18px;
-  box-shadow: 0 1px 2px rgba(17, 24, 39, 0.04), 0 4px 16px rgba(17, 24, 39, 0.04);
-}
-
-.reviewsSection .sectionHeader {
-  padding: 16px 16px;
-}
-
-.reviewsSection .sectionTitle {
-  font-size: 16px;
-  letter-spacing: -0.01em;
-}
-
 .reviewsBody {
   padding: 16px;
-  border-top: 1px solid #eef0f2;
   background: #ffffff;
   min-width: 0;
 }
@@ -614,9 +603,6 @@
   .sectionBody {
     padding: 0 16px 6px;
   }
-  .reviewsSection .sectionHeader {
-    padding: 18px 20px;
-  }
   .reviewsBody {
     padding: 20px;
   }
@@ -659,12 +645,6 @@
   .thumb {
     width: 64px;
     height: 64px;
-  }
-  .reviewsSection {
-    margin-top: 36px;
-  }
-  .reviewsSection .sectionHeader {
-    padding: 20px 24px;
   }
   .reviewsBody {
     padding: 24px;
