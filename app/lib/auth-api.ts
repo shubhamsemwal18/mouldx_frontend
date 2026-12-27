@@ -1,13 +1,14 @@
 import { apiClient, refreshSession, withSessionLock, type ApiResponse } from "@/app/lib/api";
 import type { AuthPayload } from "@/app/lib/types";
 
-export interface SignupResponse {
-  userId: string;
-  devOtp?: string;
-}
+export type OtpDeliveryChannel = "whatsapp" | "email" | "dev";
 
 export interface OtpResponse {
-  devOtp?: string;
+  deliveryChannel?: OtpDeliveryChannel;
+}
+
+export interface SignupResponse extends OtpResponse {
+  userId: string;
 }
 
 export const authApi = {

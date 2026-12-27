@@ -5,14 +5,12 @@ import { useRouter } from "next/navigation";
 import styles from "./VerifyOtp.module.css";
 import { authApi } from "@/app/lib/auth-api";
 import { getApiErrorMessage } from "@/app/lib/api";
-import { clearPendingAuth, getPendingAuth } from "@/app/lib/pending-auth";
+import { clearPendingAuth, getPendingAuth, setPendingAuth } from "@/app/lib/pending-auth";
 import { useAuth } from "@/app/lib/auth-context";
 import { getPostAuthPath } from "@/app/lib/auth-routing";
 
 const OTP_LENGTH = 6;
 const RESEND_SECONDS = 28;
-
-type OtpCredential = Credential & { code?: string };
 
 export default function VerifyOtpPage() {
   const router = useRouter();
@@ -22,6 +20,7 @@ export default function VerifyOtpPage() {
   const [serverError, setServerError] = useState("");
   const [otpError, setOtpError] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [deliveryChannel, setDeliveryChannel] = useState(() => getPendingAuth()?.deliveryChannel);
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
 
   useEffect(() => {
@@ -29,34 +28,6 @@ export default function VerifyOtpPage() {
     const timer = setInterval(() => setTimeLeft((t) => t - 1), 1000);
     return () => clearInterval(timer);
   }, [timeLeft]);
-
-  // Chrome on Android: read the code from an incoming SMS (Web OTP API).
-  useEffect(() => {
-    if (typeof window === "undefined" || !("OTPCredential" in window)) return;
-    const controller = new AbortController();
-
-    navigator.credentials
-      .get({
-        otp: { transport: ["sms"] },
-        signal: controller.signal,
-      } as CredentialRequestOptions & { otp: { transport: string[] } })
-      .then((credential) => {
-        const code = ((credential as OtpCredential | null)?.code || "")
-          .replace(/\D/g, "")
-          .slice(0, OTP_LENGTH);
-        if (!code) return;
-        const next = Array(OTP_LENGTH).fill("");
-        code.split("").forEach((char, i) => (next[i] = char));
-        setOtp(next);
-        setOtpError(false);
-        inputRefs.current[Math.min(code.length, OTP_LENGTH - 1)]?.focus();
-      })
-      .catch(() => {
-        /* aborted or not available: manual entry still works */
-      });
-
-    return () => controller.abort();
-  }, []);
 
   const formatTime = (secs: number) => {
     const m = Math.floor(secs / 60).toString().padStart(2, "0");
@@ -119,11 +90,11 @@ export default function VerifyOtpPage() {
       setServerError("");
       setOtpError(false);
       setTimeLeft(RESEND_SECONDS);
-      if (pending.flow === "signup") {
-        await authApi.resendSignupOtp(pending.identifier);
-      } else {
-        await authApi.requestLoginOtp(pending.identifier);
-      }
+      const delivery = pending.flow === "signup"
+        ? await authApi.resendSignupOtp(pending.identifier)
+        : await authApi.requestLoginOtp(pending.identifier);
+      setPendingAuth({ ...pending, deliveryChannel: delivery.deliveryChannel });
+      setDeliveryChannel(delivery.deliveryChannel);
     } catch (error) {
       setServerError(getApiErrorMessage(error, "Could not resend OTP"));
     }
@@ -166,7 +137,9 @@ export default function VerifyOtpPage() {
     <div className={styles.page}>
       <h1 className={styles.title}>Verify OTP</h1>
       <p className={styles.subtitle}>
-        Enter the 6-digit code sent to your registered phone.
+        {deliveryChannel === "whatsapp"
+          ? "Enter the 6-digit code sent to your WhatsApp."
+          : "Enter your 6-digit verification code."}
       </p>
 
       <div className={styles.card}>

@@ -153,7 +153,8 @@ export interface Mould {
   position: number;
   mouldNameOrId?: string;
   mouldType?: MouldType;
-  // yearOfManufacturing?: number;
+  numberOfInserts?: number | null;
+  numberOfInsertsRequired?: boolean;
   dimensions?: Partial<Dimensions>;
   weight?: number;
   cavities?: number;

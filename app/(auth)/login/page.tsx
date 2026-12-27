@@ -47,8 +47,8 @@ export default function LoginPage() {
     try {
       setSubmitting(true);
       setServerError("");
-      await authApi.requestLoginOtp(phone.trim());
-      setPendingAuth({ flow: "login", identifier: phone.trim() });
+      const { deliveryChannel } = await authApi.requestLoginOtp(phone.trim());
+      setPendingAuth({ flow: "login", identifier: phone.trim(), deliveryChannel });
       const next = getSafeNextPath();
       router.push(next ? `/verify-otp?next=${encodeURIComponent(next)}` : "/verify-otp");
     } catch (error) {
@@ -150,7 +150,7 @@ export default function LoginPage() {
           {submitting
             ? "Please wait..."
             : mode === "otp"
-              ? "Continue with OTP"
+              ? "Get WhatsApp OTP"
               : "Login as Admin"}{" "}
           <span aria-hidden>→</span>
         </button>

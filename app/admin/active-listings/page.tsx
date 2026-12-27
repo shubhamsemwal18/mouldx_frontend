@@ -141,7 +141,7 @@ export default function ActiveListingsPage() {
     setDeleteError("");
     try {
       await adminApi.deleteProduct(confirmDelete._id);
-      setNotice(`${confirmDelete.code} was deleted permanently.`);
+      setNotice(`${confirmDelete.code} was removed from listings.`);
       setConfirmDelete(null);
       await load();
     } catch (err) {
@@ -326,9 +326,8 @@ export default function ActiveListingsPage() {
             <div className={styles.confirmIcon}>⚠</div>
             <h3 id="delete-listing-title" className={styles.confirmTitle}>Delete this listing?</h3>
             <p className={styles.confirmText}>
-              This will permanently remove <strong>{confirmDelete.code}</strong> ({confirmDelete.name}) and its moulds from the
-              platform. Past bookings and reviews keep their own records. Listings with pending, active or upcoming bookings
-              cannot be deleted — set them to maintenance instead. This cannot be undone.
+              This will hide <strong>{confirmDelete.code}</strong> ({confirmDelete.name}) and stop new bookings.
+              The listing, moulds, bookings, and reviews stay on file. Pending or confirmed bookings block deletion through their end date.
             </p>
             {deleteError && <p className={styles.errorText} role="alert">{deleteError}</p>}
             <div className={styles.confirmActions}>
@@ -336,7 +335,7 @@ export default function ActiveListingsPage() {
                 Cancel
               </button>
               <button type="button" onClick={handleDelete} disabled={Boolean(busyId)} className={styles.confirmDeleteBtn}>
-                {busyId ? "Deleting…" : "Delete Permanently"}
+                {busyId ? "Deleting…" : "Delete Listing"}
               </button>
             </div>
           </div>
