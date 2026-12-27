@@ -283,6 +283,7 @@
   overflow-wrap: anywhere;
 }
 .threadUnread .threadName h2 { font-weight: 800; }
+.inbox:not(.adminInbox) .threadName h2 { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .threadMeta { margin: 1px 0 0; font-size: 12px; font-weight: 600; color: var(--muted); line-height: 1.5; }
 .threadProduct {
   margin: 2px 0 0;
