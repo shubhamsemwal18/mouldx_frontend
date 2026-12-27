@@ -50,6 +50,7 @@
 .galleryNav:focus-visible,
 .thumb:focus-visible,
 .tabBtn:focus-visible,
+.galleryTab:focus-visible,
 .sectionHeader:focus-visible {
   outline: 2px solid #2563eb;
   outline-offset: 2px;
@@ -217,6 +218,46 @@
   background: rgba(17, 24, 39, 0.4);
   color: #ffffff;
   font-size: 12px;
+}
+
+/* Holds the strip's height for a tab without thumbnails. */
+.thumbSpacer {
+  visibility: hidden;
+}
+
+.galleryEmpty {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #6b7280;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* ---------- Image tabs: as wide as their name, wrapping onto new rows ---------- */
+.galleryTabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.galleryTab {
+  max-width: 100%;
+  padding: 8px 14px;
+  border: 1px solid #e5e7eb;
+  border-radius: 18px;
+  background: #ffffff;
+  color: #374151;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+  overflow-wrap: anywhere;
+  cursor: pointer;
 }
 
 /* ---------- Title, specs, price ---------- */

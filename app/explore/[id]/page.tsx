@@ -33,6 +33,10 @@ const toGallery = (images?: Media[] | null, videos?: Media[] | null): GalleryIte
   ...(videos || []).filter((m) => m.url).map((m) => ({ type: "video" as const, src: m.url! })),
 ];
 
+/** The host's own name for a mould. Older records may lack one. */
+const getMouldName = (mould: Mould, index: number) =>
+  mould.mouldNameOrId?.trim() || mould.component?.name || `Mould ${index + 1}`;
+
 /** Tells the page how tall the fixed action bar is, so its bottom padding always clears it. */
 const trackCtaBarHeight = (bar: HTMLDivElement | null) => {
   const page = bar?.parentElement;
@@ -61,6 +65,8 @@ export default function ProductDetailPage({
 
   // 0 = Product, 1..N = Component 1..N
   const [activeTab, setActiveTab] = useState(0);
+  // The mould whose media the gallery shows; null shows the product's own.
+  const [galleryMouldId, setGalleryMouldId] = useState<string | null>(null);
   const [activeMediaIndex, setActiveMediaIndex] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const touchStartX = useRef<number | null>(null);
@@ -122,10 +128,17 @@ export default function ProductDetailPage({
     return () => window.clearTimeout(timer);
   }, [detail]);
 
-  const selectTab = useCallback((index: number) => {
-    setActiveTab(index);
+  /** Image tabs: change the gallery only. */
+  const selectGallery = useCallback((mouldId: string | null) => {
+    setGalleryMouldId(mouldId);
     setActiveMediaIndex(0);
   }, []);
+
+  /** Component tabs: change the details, and the gallery with them. */
+  const selectTab = useCallback((index: number, mouldId: string | null) => {
+    setActiveTab(index);
+    selectGallery(mouldId);
+  }, [selectGallery]);
 
   if (loading) {
     return (
@@ -155,17 +168,26 @@ export default function ProductDetailPage({
   const singleMould = !hasComponents ? moulds[0] ?? null : null;
 
   const tabs = [
-    { label: "Product" },
-    ...components.map((mould, i) => ({ label: mould.component?.name || `Component ${i + 1}` })),
+    { label: "Product", mouldId: null },
+    ...components.map((mould, i) => ({ label: mould.component?.name || `Component ${i + 1}`, mouldId: mould._id })),
   ];
 
   // A mould tab shows that mould's own gallery; the product tab shows the
   // product gallery.
-  const media = activeComponent
-    ? toGallery(activeComponent.images, activeComponent.videos)
+  const galleryMould = moulds.find((mould) => mould._id === galleryMouldId) ?? null;
+  const media = galleryMould
+    ? toGallery(galleryMould.images, galleryMould.videos)
     : toGallery(product.images, product.videos);
+  const galleryKey = galleryMould?._id ?? "product";
+  const galleryTabs = [
+    { id: null, label: "Product" },
+    ...moulds.map((mould, i) => ({ id: mould._id, label: getMouldName(mould, i) })),
+  ];
+  // Keep room for the thumbnails when any tab has them, so switching never moves the page.
+  const reserveThumbs = [product, ...moulds].some(({ images, videos }) => toGallery(images, videos).length > 1);
+  const showThumbs = media.length > 1 || (reserveThumbs && galleryMould !== null && media.length === 1);
 
-  const galleryLabel = activeComponent?.component?.name || product.name;
+  const galleryLabel = galleryMould ? getMouldName(galleryMould, moulds.indexOf(galleryMould)) : product.name;
   const safeMediaIndex = Math.min(activeMediaIndex, Math.max(media.length - 1, 0));
   const activeMedia = media[safeMediaIndex];
 
@@ -237,7 +259,7 @@ export default function ProductDetailPage({
               {activeMedia ? (
                 activeMedia.type === "image" ? (
                   <Image
-                    key={`${activeTab}-${safeMediaIndex}`}
+                    key={`${galleryKey}-${safeMediaIndex}`}
                     src={activeMedia.src}
                     alt={`${galleryLabel} photo ${safeMediaIndex + 1}`}
                     fill
@@ -247,7 +269,7 @@ export default function ProductDetailPage({
                   />
                 ) : (
                   <video
-                    key={`${activeTab}-${safeMediaIndex}`}
+                    key={`${galleryKey}-${safeMediaIndex}`}
                     src={activeMedia.src}
                     controls
                     playsInline
@@ -255,6 +277,8 @@ export default function ProductDetailPage({
                     className={styles.galleryVideo}
                   />
                 )
+              ) : galleryMould ? (
+                <p className={styles.galleryEmpty}>No images available</p>
               ) : (
                 <div className={styles.galleryVideoWrap} aria-hidden />
               )}
@@ -319,11 +343,11 @@ export default function ProductDetailPage({
               )}
             </div>
 
-            {media.length > 1 && (
-              <div className={styles.thumbStrip}>
+            {showThumbs && (
+              <div key={galleryKey} className={styles.thumbStrip}>
                 {media.map((item, index) => (
                   <button
-                    key={`${activeTab}-${item.type}-${index}`}
+                    key={`${item.type}-${index}`}
                     type="button"
                     onClick={() => goToMedia(index)}
                     className={`${styles.thumb} ${
@@ -338,6 +362,32 @@ export default function ProductDetailPage({
                     )}
                   </button>
                 ))}
+              </div>
+            )}
+            {!showThumbs && reserveThumbs && (
+              <div className={styles.thumbStrip} aria-hidden>
+                <span className={`${styles.thumb} ${styles.thumbSpacer}`} />
+              </div>
+            )}
+
+            {/* Whose images the gallery shows: the product's or one mould's */}
+            {moulds.length > 0 && (
+              <div className={styles.galleryTabs} role="tablist" aria-label="Choose images">
+                {galleryTabs.map(({ id, label }) => {
+                  const active = id === (galleryMould?._id ?? null);
+                  return (
+                    <button
+                      key={id ?? "product"}
+                      type="button"
+                      role="tab"
+                      aria-selected={active}
+                      onClick={() => selectGallery(id)}
+                      className={`${styles.galleryTab} ${active ? styles.tabBtnActive : ""}`}
+                    >
+                      {label}
+                    </button>
+                  );
+                })}
               </div>
             )}
           </div>
@@ -382,7 +432,7 @@ export default function ProductDetailPage({
                     type="button"
                     role="tab"
                     aria-selected={activeTab === index}
-                    onClick={() => selectTab(index)}
+                    onClick={() => selectTab(index, tab.mouldId)}
                     className={`${styles.tabBtn} ${activeTab === index ? styles.tabBtnActive : ""}`}
                   >
                     {tab.label}
