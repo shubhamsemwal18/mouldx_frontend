@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { LifeBuoy, MessageCircle } from "lucide-react";
 import { chatApi } from "@/app/lib/chat-api";
 import { getApiErrorMessage } from "@/app/lib/api";
+import { useHomeView } from "@/app/lib/home-view";
 import type { BookingStatus, BookingView } from "@/app/lib/booking-types";
 import type { ChatKind, ChatParty } from "@/app/lib/chat-types";
 import styles from "../bookings/Bookings.module.css";
@@ -15,12 +16,13 @@ export default function BookingHelp({ bookingId, status, view }: { bookingId: st
   const [error, setError] = useState("");
   const inFlight = useRef(false);
   const admin = view === "admin";
+  const hostMode = useHomeView() === "owner";
   const start = async (kind: ChatKind, party?: ChatParty) => {
     if (inFlight.current) return;
     inFlight.current = true; setBusy(true); setError("");
     try {
       const thread = await chatApi.start(bookingId, kind, party, admin);
-      router.push(`${admin ? "/admin/support" : "/inbox"}/${encodeURIComponent(thread._id)}`);
+      router.push(`${admin ? "/admin/support" : hostMode ? "/owner/inbox" : "/inbox"}/${encodeURIComponent(thread._id)}`);
     } catch (err) { setError(getApiErrorMessage(err, "Unable to open this conversation. Please try again.")); }
     finally { inFlight.current = false; setBusy(false); }
   };

@@ -24,6 +24,8 @@ import { chatApi } from "@/app/lib/chat-api";
 import { getApiErrorMessage } from "@/app/lib/api";
 import { chatDay, chatTimestamp } from "@/app/lib/chat-format";
 import { useAuth } from "@/app/lib/auth-context";
+import { bookingDetailPath } from "@/app/lib/booking-routing";
+import { useHomeView } from "@/app/lib/home-view";
 import type { ChatMessage, Conversation } from "@/app/lib/chat-types";
 import ParticipantProfile from "./ParticipantProfile";
 import styles from "./Chat.module.css";
@@ -74,6 +76,7 @@ function ThreadContent({
   ownerArea: boolean;
 }) {
   const base = admin ? "/admin/support" : ownerArea ? "/owner/inbox" : "/inbox";
+  const mode = useHomeView() === "owner" ? "host" : "customer";
   const [data, setData] = useState<ThreadData>();
   const [attempt, setAttempt] = useState(0);
   const [initialError, setInitialError] = useState<{
@@ -426,7 +429,7 @@ function ThreadContent({
     );
   const { thread, messages } = data;
   const { booking } = thread;
-  const bookingBase = admin ? "/admin/bookings" : thread.viewerRole === "host" ? "/owner/bookings" : "/bookings";
+  const bookingHref = booking && (admin ? `/admin/bookings/${booking._id}` : bookingDetailPath(booking._id, thread.viewerRole === "host" ? "host" : "customer", mode));
   return (
     <section
       className={`${styles.chat} ${admin ? styles.adminChat : ""}`}
@@ -518,7 +521,7 @@ function ThreadContent({
           onClose={() => setShowProfile(false)}
         />
       )}
-      {booking ? <Link className={styles.bookingContext} href={`${bookingBase}/${booking._id}`}>
+      {booking && bookingHref ? <Link className={styles.bookingContext} href={bookingHref}>
         <span className={styles.contextImage}>
           {booking.product.imageUrl ? (
             <Image

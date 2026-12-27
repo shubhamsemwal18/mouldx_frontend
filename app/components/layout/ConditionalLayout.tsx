@@ -49,8 +49,10 @@ export default function ConditionalLayout({
     pathname === "/explore" ||
     pathname.startsWith("/explore/") ||
     pathname === "/booking-success";
+  // The tabs follow the active mode, like the header, so wait until it is known.
   const showCustomerNav =
     Boolean(user) &&
+    homeView !== "pending" &&
     !/^\/explore\/[^/]+\/(dates|confirm)$/.test(pathname) &&
     !user?.approvedRoles?.includes("admin") &&
     !isAdminRoute &&
@@ -80,7 +82,7 @@ export default function ConditionalLayout({
       <Header />
       <main className={showCustomerNav ? styles.withCustomerNav : undefined}>{children}</main>
       {!isOwnerRoute && <Footer />}
-      {showCustomerNav && (pathname === "/profile" && homeView === "owner" ? <OwnerBottomNav /> : <BottomNav />)}
+      {showCustomerNav && (homeView === "owner" ? <OwnerBottomNav /> : <BottomNav />)}
     </SplashLoader>
   );
 }
