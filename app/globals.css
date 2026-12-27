@@ -46,3 +46,14 @@ body {
   background-color: #eff6ff !important;
   color: #3b82f6 !important;
 }
+
+/* iOS zooms into focused fields below 16px. Versions before 16.4 cannot draw
+   the text smaller than its font size, so this applies even without JavaScript.
+   Newer versions keep the designed text size: see InputZoomFix.tsx. */
+@supports (-webkit-touch-callout: none) and (not (font-size-adjust: 0.5)) {
+  html:not([data-input-zoom-measuring]) input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+  html:not([data-input-zoom-measuring]) textarea,
+  html:not([data-input-zoom-measuring]) select {
+    font-size: 16px !important;
+  }
+}
