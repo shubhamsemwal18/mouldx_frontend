@@ -25,14 +25,18 @@ import { getApiErrorMessage } from "@/app/lib/api";
 import { chatDay, chatTimestamp } from "@/app/lib/chat-format";
 import { useAuth } from "@/app/lib/auth-context";
 import type { ChatMessage, Conversation } from "@/app/lib/chat-types";
+import ParticipantProfile from "./ParticipantProfile";
 import styles from "./Chat.module.css";
+
+/** How often an open booking chat checks for new messages, and the slowest it gets while offline. */
+const POLL_MS = 4000;
+const MAX_POLL_MS = 15000;
 
 interface ThreadData {
   thread: Conversation;
   messages: ChatMessage[];
   hasOlder: boolean;
   before: number | null;
-  fetchedThrough: number;
 }
 const mergeMessages = (...groups: ChatMessage[][]) =>
   [
@@ -82,7 +86,12 @@ function ThreadContent({
   const [busy, setBusy] = useState<
     "older" | "refresh" | "send" | "status" | null
   >(null);
+  const [showProfile, setShowProfile] = useState(false);
   const inFlight = useRef(false);
+  /** Everything up to this sequence has been fetched. Own sends do not advance it. */
+  const fetchedThrough = useRef(0);
+  /** Sequence still to be marked as read, or 0. */
+  const pendingRead = useRef(0);
   const controller = useRef<AbortController | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const olderSentinel = useRef<HTMLDivElement>(null);
@@ -98,6 +107,7 @@ function ThreadContent({
     async (sequence: number, signal?: AbortSignal) => {
       try {
         await chatApi.read(id, sequence, admin);
+        if (pendingRead.current <= sequence) pendingRead.current = 0;
         if (!signal?.aborted) setReadWarning("");
       } catch {
         if (!signal?.aborted)
@@ -117,15 +127,17 @@ function ThreadContent({
     ]).then(
       ([thread, page]) => {
         if (lifecycle.signal.aborted) return;
+        const latest = page.messages.at(-1)?.sequence || 0;
+        fetchedThrough.current = latest;
+        pendingRead.current = latest;
         scrollPlan.current = { kind: "bottom" };
         setData({
           thread,
           messages: page.messages,
           hasOlder: page.pagination.hasMore,
           before: page.pagination.before,
-          fetchedThrough: page.messages.at(-1)?.sequence || 0,
         });
-        void acknowledge(page.messages.at(-1)?.sequence || 0, lifecycle.signal);
+        void acknowledge(latest, lifecycle.signal);
       },
       (err) => {
         if (!lifecycle.signal.aborted)
@@ -210,6 +222,69 @@ function ThreadContent({
     return () => observer.disconnect();
   }, [data?.hasOlder, busy, error, loadOlder]);
 
+  // Booking chats update themselves. Support chats keep their refresh button.
+  const live = data?.thread.kind === "booking";
+  useEffect(() => {
+    if (!live) return;
+    let timer: number | undefined;
+    let delay = POLL_MS;
+    let request: AbortController | undefined;
+
+    const sync = async () => {
+      window.clearTimeout(timer);
+      request?.abort();
+      if (document.hidden) return;
+      const { signal } = (request = new AbortController());
+      try {
+        let after = fetchedThrough.current;
+        let hasMore = true;
+        const incoming: ChatMessage[] = [];
+        while (hasMore) {
+          const page = await chatApi.messages(id, { after }, admin, signal);
+          if (signal.aborted) return;
+          incoming.push(...page.messages);
+          after = page.pagination.after ?? after;
+          hasMore = page.pagination.hasMore;
+        }
+        // While sending or loading earlier messages, leave these for the next round.
+        if (incoming.length && !inFlight.current) {
+          const element = scroller.current;
+          if (
+            element &&
+            element.scrollHeight - element.scrollTop - element.clientHeight < 100
+          )
+            scrollPlan.current = { kind: "bottom" };
+          fetchedThrough.current = after;
+          if (incoming.some((message) => message.sender === "other"))
+            pendingRead.current = after;
+          setData(
+            (previous) =>
+              previous && {
+                ...previous,
+                messages: mergeMessages(previous.messages, incoming),
+              },
+          );
+        }
+        if (pendingRead.current) await acknowledge(pendingRead.current, signal);
+        delay = POLL_MS;
+      } catch {
+        delay = Math.min(delay * 2, MAX_POLL_MS);
+      }
+      if (!signal.aborted) timer = window.setTimeout(sync, delay);
+    };
+
+    timer = window.setTimeout(sync, delay);
+    // Catch up at once when the tab is shown again or the connection returns.
+    document.addEventListener("visibilitychange", sync);
+    window.addEventListener("online", sync);
+    return () => {
+      window.clearTimeout(timer);
+      request?.abort();
+      document.removeEventListener("visibilitychange", sync);
+      window.removeEventListener("online", sync);
+    };
+  }, [live, id, admin, acknowledge]);
+
   const refresh = async () => {
     const signal = controller.current?.signal;
     if (!data || inFlight.current || signal?.aborted) return;
@@ -222,7 +297,7 @@ function ThreadContent({
       element.scrollHeight - element.scrollTop - element.clientHeight < 100;
     try {
       const thread = await chatApi.get(id, admin, signal);
-      let after = data.fetchedThrough;
+      let after = fetchedThrough.current;
       const incoming: ChatMessage[] = [];
       let target: number | undefined;
       do {
@@ -235,13 +310,13 @@ function ThreadContent({
         if (!page.pagination.hasMore) break;
       } while (after < target);
       if (atBottom) scrollPlan.current = { kind: "bottom" };
+      fetchedThrough.current = after;
       setData(
         (previous) =>
           previous && {
             ...previous,
             thread,
             messages: mergeMessages(previous.messages, incoming),
-            fetchedThrough: after,
           },
       );
       await acknowledge(after, signal);
@@ -366,17 +441,35 @@ function ThreadContent({
         >
           <ArrowLeft size={19} />
         </Link>
-        <span
-          className={`${styles.avatar} ${thread.kind === "support" ? styles.supportAvatar : ""}`}
-        >
-          {thread.kind === "support" ? (
+        {thread.kind === "support" ? (
+          <span className={`${styles.avatar} ${styles.supportAvatar}`}>
             <ShieldCheck size={20} />
-          ) : (
+          </span>
+        ) : (
+          <button
+            type="button"
+            className={`${styles.avatar} ${styles.profileIcon}`}
+            onClick={() => setShowProfile(true)}
+            aria-label={`View profile of ${thread.title}`}
+          >
             <MessageCircle size={20} />
-          )}
-        </span>
+          </button>
+        )}
         <div className={styles.chatIdentity}>
-          <h1>{thread.title}</h1>
+          <h1>
+            {thread.kind === "support" ? (
+              thread.title
+            ) : (
+              <button
+                type="button"
+                className={styles.profileName}
+                onClick={() => setShowProfile(true)}
+                aria-haspopup="dialog"
+              >
+                {thread.title}
+              </button>
+            )}
+          </h1>
           <p>
             {booking?.code ?? "Support ticket"}
             {thread.kind === "support"
@@ -403,19 +496,28 @@ function ThreadContent({
             <CheckCircle2 size={19} />
           </button>
         )}
-        <button
-          className={styles.iconButton}
-          onClick={refresh}
-          disabled={Boolean(busy)}
-          aria-label="Refresh chat"
-          title="Refresh chat"
-        >
-          <RefreshCw
-            size={18}
-            className={busy === "refresh" ? styles.spin : undefined}
-          />
-        </button>
+        {thread.kind === "support" && (
+          <button
+            className={styles.iconButton}
+            onClick={refresh}
+            disabled={Boolean(busy)}
+            aria-label="Refresh chat"
+            title="Refresh chat"
+          >
+            <RefreshCw
+              size={18}
+              className={busy === "refresh" ? styles.spin : undefined}
+            />
+          </button>
+        )}
       </header>
+      {showProfile && (
+        <ParticipantProfile
+          conversationId={id}
+          role={thread.viewerRole === "host" ? "Customer" : "Host"}
+          onClose={() => setShowProfile(false)}
+        />
+      )}
       {booking ? <Link className={styles.bookingContext} href={`${bookingBase}/${booking._id}`}>
         <span className={styles.contextImage}>
           {booking.product.imageUrl ? (
@@ -445,7 +547,8 @@ function ThreadContent({
             : booking.status}
         </span>
       </Link> : <p className={styles.ticketSubject}>{thread.subject}</p>}
-      {readWarning && (
+      {/* Booking chats retry this on their own */}
+      {readWarning && !live && (
         <p className={styles.readWarning} role="status">
           {readWarning}
         </p>

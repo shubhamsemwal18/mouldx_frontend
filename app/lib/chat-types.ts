@@ -25,6 +25,13 @@ export interface Conversation {
     product: { name: string; code?: string; slug?: string; imageUrl?: string };
   } | null;
 }
+/** The other person in a booking chat. */
+export interface ChatParticipant {
+  role: ChatParty;
+  fullName: string | null;
+  email: string | null;
+  phone: string | null;
+}
 export interface ConversationList {
   conversations: Conversation[];
   pagination: { total: number; hasMore: boolean; nextCursor: string | null };
