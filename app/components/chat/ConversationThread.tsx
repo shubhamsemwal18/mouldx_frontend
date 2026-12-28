@@ -30,9 +30,11 @@ import type { ChatMessage, Conversation } from "@/app/lib/chat-types";
 import ParticipantProfile from "./ParticipantProfile";
 import styles from "./Chat.module.css";
 
-/** How often an open booking chat checks for new messages, and the slowest it gets while offline. */
+/** How often an open chat checks for new messages, and the slowest it gets while offline. */
 const POLL_MS = 4000;
 const MAX_POLL_MS = 15000;
+/** How often a support chat rechecks its ticket and booking status when no messages arrive. */
+const STATUS_MS = 30000;
 
 interface ThreadData {
   thread: Conversation;
@@ -225,17 +227,21 @@ function ThreadContent({
     return () => observer.disconnect();
   }, [data?.hasOlder, busy, error, loadOlder]);
 
-  // Booking chats update themselves. Support chats keep their refresh button.
-  const live = data?.thread.kind === "booking";
+  // Chats update themselves. Only the admin support desk keeps its refresh button.
+  const live = Boolean(data) && !admin;
+  const support = data?.thread.kind === "support";
   useEffect(() => {
     if (!live) return;
     let timer: number | undefined;
     let delay = POLL_MS;
     let request: AbortController | undefined;
+    let statusCheckedAt = Date.now();
 
-    const sync = async () => {
+    const sync = async (event?: Event) => {
       window.clearTimeout(timer);
       request?.abort();
+      // Back in view or online again: recheck everything.
+      if (event) statusCheckedAt = 0;
       if (document.hidden) return;
       const { signal } = (request = new AbortController());
       try {
@@ -269,6 +275,13 @@ function ThreadContent({
           );
         }
         if (pendingRead.current) await acknowledge(pendingRead.current, signal);
+        if (incoming.length) statusCheckedAt = 0;
+        if (support && Date.now() - statusCheckedAt >= STATUS_MS) {
+          const thread = await chatApi.get(id, admin, signal);
+          if (signal.aborted) return;
+          statusCheckedAt = Date.now();
+          if (!inFlight.current) setData((previous) => previous && { ...previous, thread });
+        }
         delay = POLL_MS;
       } catch {
         delay = Math.min(delay * 2, MAX_POLL_MS);
@@ -286,7 +299,7 @@ function ThreadContent({
       document.removeEventListener("visibilitychange", sync);
       window.removeEventListener("online", sync);
     };
-  }, [live, id, admin, acknowledge]);
+  }, [live, support, id, admin, acknowledge]);
 
   const refresh = async () => {
     const signal = controller.current?.signal;
@@ -499,7 +512,7 @@ function ThreadContent({
             <CheckCircle2 size={19} />
           </button>
         )}
-        {thread.kind === "support" && (
+        {admin && (
           <button
             className={styles.iconButton}
             onClick={refresh}
@@ -550,7 +563,7 @@ function ThreadContent({
             : booking.status}
         </span>
       </Link> : <p className={styles.ticketSubject}>{thread.subject}</p>}
-      {/* Booking chats retry this on their own */}
+      {/* Live chats retry this on their own */}
       {readWarning && !live && (
         <p className={styles.readWarning} role="status">
           {readWarning}

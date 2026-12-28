@@ -31,6 +31,19 @@ export interface ChatParticipant {
   fullName: string | null;
   email: string | null;
   phone: string | null;
+  firm: Record<"name" | "address" | "email" | "state" | "gstNumber", string | null>;
+  /** The booking this chat belongs to. */
+  booking: {
+    code: string;
+    status: BookingStatus;
+    createdAt: string;
+    startDate: string;
+    endDate: string;
+    product: { name: string | null; code: string | null };
+    days: number | null;
+    /** Total payable in rupees, including any security deposit. */
+    total: number | null;
+  };
 }
 export interface ConversationList {
   conversations: Conversation[];

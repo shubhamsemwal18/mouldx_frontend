@@ -9,6 +9,7 @@
   margin: auto;
   padding: 0;
   overflow-y: auto;
+  overscroll-behavior: contain;
   border: 1px solid var(--line);
   border-radius: 18px;
   outline: 0;
@@ -27,6 +28,10 @@
 }
 
 .header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #fff;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -52,7 +57,11 @@
 }
 .close:hover { background: var(--primary-soft); border-color: var(--primary-border); color: var(--primary); }
 
-.body { min-height: 212px; padding: 4px 16px 12px; }
+/* As tall as the loaded details, so the popup does not grow when they arrive */
+.body { min-height: min(100dvh - 95px, 1250px); padding: 4px 16px 12px; }
+.section { padding-top: 14px; }
+.section + .section { margin-top: 8px; border-top: 1px solid var(--line); }
+.section h3 { margin: 0; font-size: 14px; font-weight: 800; line-height: 1.5; }
 .list { margin: 0; }
 .row { display: flex; align-items: center; gap: 12px; padding: 12px 0; }
 .row + .row { border-top: 1px solid var(--line-soft); }
@@ -71,6 +80,7 @@
 .detail { flex: 1; min-width: 0; }
 .detail dt { font-size: 12px; font-weight: 600; line-height: 1.5; color: var(--muted); }
 .detail dd { margin: 0; font-size: 15px; font-weight: 600; line-height: 1.5; overflow-wrap: anywhere; }
+.status { text-transform: capitalize; }
 .detail a { color: var(--primary); text-decoration: none; }
 .detail a:hover { text-decoration: underline; }
 
@@ -90,6 +100,8 @@
     border-radius: 22px 22px 0 0;
     animation: profileSheet .22s ease;
   }
+  /* No border here */
+  .body { min-height: calc(100dvh - 93px); }
 }
 
 @media (prefers-reduced-motion: reduce) {
