@@ -163,7 +163,7 @@ function Calendar({ productId, slug }: { productId: string; slug: string }) {
       </div>
       {start && <div className={styles.summaryCard} aria-live="polite"><span>{formatBookingDate(start)}{end && ` To ${formatBookingDate(end)}`}</span>{days > 0 && <strong>{days} {days === 1 ? "day" : "days"}</strong>}</div>}
     </div>
-    <div className={styles.ctaBar}>
+    <div className={styles.ctaBar} data-bottom-bar>
       {data && days > 0 && <div className={styles.ctaPriceRow}><span className={styles.ctaPriceLabel}>{bookingMoney(data.product.pricing.perDayCharges)} x {days} days</span><strong className={styles.ctaPriceValue}>{bookingMoney(data.product.pricing.perDayCharges * days)}</strong></div>}
       <button type="button" disabled={!canContinue} onClick={continueBooking} className={`${styles.ctaBtn} ${canContinue ? "btn-primary" : styles.ctaBtnDisabled}`}>{submitting ? "Checking your dates..." : "Continue"}<ArrowRight size={18} /></button>
     </div>

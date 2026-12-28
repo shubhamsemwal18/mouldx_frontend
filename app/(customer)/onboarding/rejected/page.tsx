@@ -67,7 +67,7 @@ export default function ProfileRejectedPage() {
       </div>
 
       {/* ---------- Sticky actions ---------- */}
-      <div className={styles.ctaBar}>
+      <div className={styles.ctaBar} data-bottom-bar>
         <button type="button" onClick={handleResubmit} className={`${styles.resubmitBtn} btn-primary`}>
           Resubmit Profile
         </button>

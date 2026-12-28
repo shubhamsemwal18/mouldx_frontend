@@ -52,7 +52,7 @@ export default function ListingRejectedPage() {
       </div>
 
       {/* ---------- Sticky action ---------- */}
-      <div className={styles.ctaBar}>
+      <div className={styles.ctaBar} data-bottom-bar>
         <Link href="/owner/moulds" className={`${styles.editBtn} btn-primary`}>
           Edit Listing
         </Link>

@@ -186,7 +186,7 @@ export default function ConfirmBooking({ slug, start, end }: { slug: string; sta
       </fieldset>
       {error && <div role="alert" className={shared.error}><p>{error.message}</p>{error.bookingId && <Link href={`/bookings/${encodeURIComponent(error.bookingId)}`}>View existing booking {error.bookingCode || ""}</Link>}{error.paymentOptionsChanged && <Link href="/contact">Contact support</Link>}</div>}
     </div>
-    <div className={styles.ctaBar}>
+    <div className={styles.ctaBar} data-bottom-bar>
       <div className={styles.ctaInner}>
         <div className={styles.ctaPriceRow}><span className={styles.ctaPriceLabel}>Total payable</span><strong className={styles.ctaPriceValue}>{bookingMoney(total)}</strong></div>
         <button type="button" disabled={!canSubmit} onClick={submit} className={`${styles.ctaBtn} ${canSubmit ? "btn-primary" : styles.ctaBtnDisabled}`}>{busy ? "Submitting request..." : "Send for approval"}<ArrowRight size={18} /></button>

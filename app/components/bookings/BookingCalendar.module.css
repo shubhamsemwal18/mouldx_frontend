@@ -102,6 +102,18 @@
   font-size: 13px;
 }
 
+/* Mobile stand-in for the native date input, drawn like the desktop one */
+.dateField {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 143px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
 .dateInput:focus {
   outline: 0;
   border-color: var(--primary, #2563eb);

@@ -10,6 +10,7 @@ import type { Booking, BookingView } from "@/app/lib/booking-types";
 import BookingHelp from "../chat/BookingHelp";
 import BookingReviews from "../reviews/BookingReviews";
 import { useAuth } from "@/app/lib/auth-context";
+import { useHomeView } from "@/app/lib/home-view";
 import { useBookingQuery } from "./useBookingQuery";
 import { useRentalDayRefresh } from "./useRentalDayRefresh";
 import { BookingBadge, BookingProductImage, paymentMethodLabel } from "./BookingVisuals";
@@ -76,11 +77,12 @@ function PaymentSummary({ booking, view }: { booking: Booking; view: BookingView
 
 export default function BookingDetail({ id, view }: { id: string; view: BookingView }) {
   const { user } = useAuth();
+  const listView = useHomeView() === "owner" ? "host" : "customer";
   const fetchBooking = useCallback((signal: AbortSignal) => bookingApi.get(id, view, signal), [id, view]);
   const query = useBookingQuery(`${user?._id}:${id}:${view}`, fetchBooking, Boolean(user));
   useRentalDayRefresh(query.reload, query.data?.status === "approved");
   if (query.loading) return <div className={styles.state} role="status">Loading booking...</div>;
-  if (!query.data) return <div className={styles.state}><p role="alert">{query.error?.message || "Booking not found"}</p><button className={styles.button} onClick={query.reload}>Try again</button><Link href={bookingBasePath(view)}>Back to bookings</Link></div>;
+  if (!query.data) return <div className={styles.state}><p role="alert">{query.error?.message || "Booking not found"}</p><button className={styles.button} onClick={query.reload}>Try again</button><Link href={bookingBasePath(view === "admin" ? view : listView)}>Back to bookings</Link></div>;
   return <BookingContent key={`${query.data._id}:${query.data.status}`} booking={query.data} view={view} reload={query.reload} />;
 }
 

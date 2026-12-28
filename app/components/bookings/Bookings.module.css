@@ -2493,17 +2493,25 @@
 }
 
 .calPopover {
-  position: absolute;
-  top: calc(100% + 8px);
-  right: 0;
-  z-index: 50;
+  position: fixed;
+  inset: 0;
+  margin: auto;
   width: 320px;
+  height: fit-content;
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+  color: var(--text);
+  outline: 0;
   padding: 16px;
   background: #fff;
   border: 1px solid var(--line);
   border-radius: 18px;
   box-shadow: 0 4px 12px rgba(15, 23, 42, .06), 0 24px 48px rgba(15, 23, 42, .14);
   animation: calIn .16s ease;
+}
+
+.calPopover::backdrop {
+  background: rgba(15, 23, 42, .45);
 }
 
 @keyframes calIn {
@@ -2661,7 +2669,7 @@
     left: 0;
     right: 0;
     bottom: 0;
-    z-index: 1000;
+    margin: 0;
     width: 100%;
     max-width: none;
     padding: 20px 16px calc(16px + env(safe-area-inset-bottom, 0px));

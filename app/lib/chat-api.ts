@@ -1,5 +1,5 @@
 import { apiClient, type ApiResponse } from "./api";
-import type { ChatKind, ChatMessage, ChatParty, Conversation, ConversationFilters, ConversationList, MessagePage } from "./chat-types";
+import type { ChatKind, ChatMessage, ChatParticipant, ChatParty, Conversation, ConversationFilters, ConversationList, MessagePage } from "./chat-types";
 
 const path = (admin: boolean) => admin ? "/admin/chats" : "/chats";
 export const chatApi = {
@@ -15,6 +15,9 @@ export const chatApi = {
   },
   get(id: string, admin = false, signal?: AbortSignal) {
     return apiClient.get<ApiResponse<{ conversation: Conversation }>>(`${path(admin)}/${encodeURIComponent(id)}`, { signal }).then(({ data }) => data.data.conversation);
+  },
+  participant(id: string, signal?: AbortSignal) {
+    return apiClient.get<ApiResponse<{ participant: ChatParticipant }>>(`/chats/${encodeURIComponent(id)}/participant`, { signal }).then(({ data }) => data.data.participant);
   },
   messages(id: string, params: { before?: number; after?: number } = {}, admin = false, signal?: AbortSignal) {
     return apiClient.get<ApiResponse<MessagePage>>(`${path(admin)}/${encodeURIComponent(id)}/messages`, { params: { ...params, limit: 30 }, signal }).then(({ data }) => data.data);

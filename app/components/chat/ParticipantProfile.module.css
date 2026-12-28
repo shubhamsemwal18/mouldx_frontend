@@ -1,0 +1,109 @@
+/* Colours come from the design tokens on .chat (Chat.module.css) */
+.dialog {
+  position: fixed;
+  inset: 0;
+  width: 400px;
+  max-width: calc(100vw - 32px);
+  height: fit-content;
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  outline: 0;
+  background: #fff;
+  color: var(--text);
+  box-shadow: 0 4px 12px rgba(15, 23, 42, .06), 0 24px 48px rgba(15, 23, 42, .14);
+  animation: profileIn .16s ease;
+}
+.dialog::backdrop { background: rgba(15, 23, 42, .45); }
+
+@keyframes profileIn {
+  from { opacity: 0; transform: translateY(-6px); }
+}
+@keyframes profileSheet {
+  from { transform: translateY(100%); }
+}
+
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 14px 16px 12px;
+  border-bottom: 1px solid var(--line-soft);
+}
+.header h2 { margin: 0; font-size: 16px; font-weight: 800; letter-spacing: -.2px; }
+
+.close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--text-soft);
+  cursor: pointer;
+}
+.close:hover { background: var(--primary-soft); border-color: var(--primary-border); color: var(--primary); }
+
+/* As tall as the loaded details, so the popup does not grow when they arrive */
+.body { min-height: min(100dvh - 95px, 1250px); padding: 4px 16px 12px; }
+.section { padding-top: 14px; }
+.section + .section { margin-top: 8px; border-top: 1px solid var(--line); }
+.section h3 { margin: 0; font-size: 14px; font-weight: 800; line-height: 1.5; }
+.list { margin: 0; }
+.row { display: flex; align-items: center; gap: 12px; padding: 12px 0; }
+.row + .row { border-top: 1px solid var(--line-soft); }
+
+.icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+.detail { flex: 1; min-width: 0; }
+.detail dt { font-size: 12px; font-weight: 600; line-height: 1.5; color: var(--muted); }
+.detail dd { margin: 0; font-size: 15px; font-weight: 600; line-height: 1.5; overflow-wrap: anywhere; }
+.status { text-transform: capitalize; }
+.detail a { color: var(--primary); text-decoration: none; }
+.detail a:hover { text-decoration: underline; }
+
+.state { margin: 0; padding: 64px 12px; color: var(--muted); font-size: 14px; text-align: center; }
+.state p { margin: 0 0 8px; }
+.state button { border: 0; background: transparent; color: var(--primary); font: inherit; font-weight: 700; cursor: pointer; }
+
+/* Mobile: bottom sheet */
+@media (max-width: 639px) {
+  .dialog {
+    top: auto;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    border: 0;
+    border-radius: 22px 22px 0 0;
+    animation: profileSheet .22s ease;
+  }
+  /* No border here */
+  .body { min-height: calc(100dvh - 93px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dialog { animation: none; }
+}

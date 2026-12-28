@@ -61,7 +61,7 @@ export default function ListingLivePage() {
       </div>
 
       {/* ---------- CTA ---------- */}
-      <div className={styles.ctaBar}>
+      <div className={styles.ctaBar} data-bottom-bar>
         <Link href="/" className={`${styles.ctaBtn} btn-primary`}>
           Go to Host Home <span aria-hidden>→</span>
         </Link>

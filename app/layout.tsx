@@ -4,6 +4,8 @@ import Script from "next/script";
 import "./globals.css";
 
 import ScrollToTop from "@/app/components/shared/ScrollToTop";
+import InputZoomFix from "@/app/components/shared/InputZoomFix";
+import KeyboardBarsFix from "@/app/components/shared/KeyboardBarsFix";
 import ConditionalLayout from "@/app/components/layout/ConditionalLayout";
 import SessionExpiredHandler from "@/app/components/auth/SessionExpiredHandler";
 import { AuthProvider } from "@/app/lib/auth-context";
@@ -44,6 +46,8 @@ export default function RootLayout({
 
       <body className="min-h-full flex flex-col">
         <AuthProvider>
+          <InputZoomFix />
+          <KeyboardBarsFix />
           <ScrollToTop />
           <SessionExpiredHandler />
 
