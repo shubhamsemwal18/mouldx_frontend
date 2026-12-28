@@ -11,14 +11,15 @@ const assetHost = (() => {
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   async redirects() {
-    return [
-      {
-        // Keep the public pages and the assets they use accessible during the launch.
-        source: "/((?!(?:coming-soon|privacy-policy|terms-and-conditions|data-deletion|favicon\\.ico|[^/]+\\.svg)/?$|(?:_next|images|videos)(?:/|$)).*)",
-        destination: "/coming-soon",
-        permanent: false,
-      },
-    ];
+    return [{ source: "/owner/onboarding/:path*", destination: "/onboarding/:path*", permanent: false }];
+    // return [
+    //   {
+    //     // Keep the public pages and the assets they use accessible during the launch.
+    //     source: "/((?!(?:coming-soon|privacy-policy|terms-and-conditions|data-deletion|favicon\\.ico|[^/]+\\.svg)/?$|(?:_next|images|videos)(?:/|$)).*)",
+    //     destination: "/coming-soon",
+    //     permanent: false,
+    //   },
+    // ];
   },
   images: {
     remotePatterns: [
